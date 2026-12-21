@@ -273,7 +273,7 @@ if (!window.customCards.some((c) => c.type === CARD_TAG)) {
     name: 'Room Card Pro',
     description: 'Climate, devices and alerts for one room at a glance.',
     preview: true,
-    documentationURL: 'https://github.com/OWNER/room-card-pro',
+    documentationURL: 'https://github.com/eburud/room-card-pro',
   });
 }
 

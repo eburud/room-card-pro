@@ -14,7 +14,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/OWNER/room-card-pro.git"
+    "url": "https://github.com/eburud/room-card-pro.git"
   },
   "main": "dist/room-card-pro.js",
   "files": [

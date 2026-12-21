@@ -1,15 +1,15 @@
 # Room Card Pro
 
-[![Validate](https://github.com/OWNER/room-card-pro/actions/workflows/validate.yaml/badge.svg)](https://github.com/OWNER/room-card-pro/actions/workflows/validate.yaml)
-[![CI](https://github.com/OWNER/room-card-pro/actions/workflows/ci.yaml/badge.svg)](https://github.com/OWNER/room-card-pro/actions/workflows/ci.yaml)
-[![Release](https://img.shields.io/github/v/release/OWNER/room-card-pro)](https://github.com/OWNER/room-card-pro/releases)
+[![Validate](https://github.com/eburud/room-card-pro/actions/workflows/validate.yaml/badge.svg)](https://github.com/eburud/room-card-pro/actions/workflows/validate.yaml)
+[![CI](https://github.com/eburud/room-card-pro/actions/workflows/ci.yaml/badge.svg)](https://github.com/eburud/room-card-pro/actions/workflows/ci.yaml)
+[![Release](https://img.shields.io/github/v/release/eburud/room-card-pro)](https://github.com/eburud/room-card-pro/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A room summary card for Home Assistant dashboards. One card shows a room's
 temperature and humidity, the devices you can tap, and the doors, windows and
 leaks that need your attention.
 
-![Room Card Pro showing a living room and a bedroom](https://raw.githubusercontent.com/OWNER/room-card-pro/main/images/screenshot.png)
+![Room Card Pro showing a living room and a bedroom](https://raw.githubusercontent.com/eburud/room-card-pro/main/images/screenshot.png)
 
 ## Features
 
@@ -39,18 +39,18 @@ leaks that need your attention.
 
 Requires Home Assistant 2026.11 or later.
 
-[![Open your Home Assistant instance and add this repository to the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=OWNER&repository=room-card-pro&category=plugin)
+[![Open your Home Assistant instance and add this repository to the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=eburud&repository=room-card-pro&category=plugin)
 
 1. Go to **Settings** > **Marketplace** and search for **Room Card Pro**.
    If it is not listed yet, select **Add from link** and enter
-   `OWNER/room-card-pro`.
+   `eburud/room-card-pro`.
 2. Select **Install**. The Marketplace adds the dashboard resource for you.
 3. Refresh your browser.
 
 ### Manual
 
 1. Download `room-card-pro.js` from the
-   [latest release](https://github.com/OWNER/room-card-pro/releases/latest).
+   [latest release](https://github.com/eburud/room-card-pro/releases/latest).
 2. Copy it to `config/www/community/room-card-pro/room-card-pro.js`.
 3. Go to **Settings** > **Dashboards** > **⋮** > **Resources** and add
    `/local/community/room-card-pro/room-card-pro.js` as a **JavaScript module**.

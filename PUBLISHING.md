@@ -38,18 +38,16 @@ make sense for a card.
 
 ## Steps to publish
 
-1. Create the public GitHub repository `room-card-pro` on your personal account.
-2. Replace `OWNER` with your GitHub user name in `README.md`, `SECURITY.md`,
-   `package.json`, `.github/CODEOWNERS` and `src/room-card-pro.ts`.
-3. Push `main`. Check that the **Validate** and **CI** workflows pass.
-4. In the repository settings, add a description, turn on issues, and add the
+1. Create the public GitHub repository `eburud/room-card-pro`.
+2. Push `main`. Check that the **Validate** and **CI** workflows pass.
+3. In the repository settings, add a description, turn on issues, and add the
    topics `home-assistant`, `lovelace`, `dashboard`, `custom-card`,
    `home-assistant-marketplace` and `hacs`.
-5. Publish a GitHub release with the tag `v1.0.0` (a tag alone is not enough).
+4. Publish a GitHub release with the tag `v1.0.0` (a tag alone is not enough).
    Check that `room-card-pro.js` is attached to it.
-6. Fork [`hacs/default`](https://github.com/hacs/default), branch from `master`,
-   and add `OWNER/room-card-pro` to the `plugin` file in alphabetical order.
-7. Open the pull request from your personal account and fill in the whole
+5. Fork [`hacs/default`](https://github.com/hacs/default), branch from `master`,
+   and add `eburud/room-card-pro` to the `plugin` file in alphabetical order.
+6. Open the pull request from your personal account and fill in the whole
    template, with links to the release and a passing Validate run.
 
 Reviews can take months. Users can install the card meanwhile with
