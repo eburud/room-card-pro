@@ -1,0 +1,31 @@
+{
+  "card": {
+    "unavailable": "Unavailable",
+    "entity_not_found": "Entity not found: {entity}",
+    "no_area": "Area not found: {area}",
+    "active_count": "{count} on",
+    "alert": "Alert"
+  },
+  "editor": {
+    "area": "Area",
+    "name": "Name",
+    "icon": "Icon",
+    "color": "Accent color",
+    "temperature_sensor": "Temperature sensor",
+    "humidity_sensor": "Humidity sensor",
+    "sensors": "Extra sensors",
+    "entities": "Devices",
+    "alerts": "Alerts",
+    "auto_entities": "Add devices, sensors and alerts from the area",
+    "show_entity_names": "Show device names",
+    "show_entity_states": "Show device states",
+    "highlight_active": "Highlight the card when something is on",
+    "tap_action": "Tap action",
+    "hold_action": "Hold action",
+    "double_tap_action": "Double-tap action",
+    "section_sensors": "Sensors",
+    "section_entities": "Devices and alerts",
+    "section_appearance": "Appearance",
+    "section_interactions": "Interactions"
+  }
+}

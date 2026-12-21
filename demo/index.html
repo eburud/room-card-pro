@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Room Card Pro demo</title>
+    <style>
+      :root {
+        --primary-color: #03a9f4;
+        --primary-text-color: #212121;
+        --secondary-text-color: #727272;
+        --secondary-background-color: #f0f0f0;
+        --text-primary-color: #fff;
+        --amber-color: #ffc107;
+        --indigo-color: #5c6bc0;
+        --error-color: #db4437;
+        --warning-color: #ffa600;
+        --card-background-color: #fff;
+        --divider-color: #e0e0e0;
+        font-family: Roboto, system-ui, sans-serif;
+      }
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #fafafa;
+      }
+      #cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 16px;
+        max-width: 760px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="cards"></div>
+    <script type="module" src="./demo.ts"></script>
+  </body>
+</html>

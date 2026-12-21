@@ -1,0 +1,31 @@
+{
+  "card": {
+    "unavailable": "Utilgjengelig",
+    "entity_not_found": "Fant ikke entiteten: {entity}",
+    "no_area": "Fant ikke området: {area}",
+    "active_count": "{count} på",
+    "alert": "Varsel"
+  },
+  "editor": {
+    "area": "Område",
+    "name": "Navn",
+    "icon": "Ikon",
+    "color": "Aksentfarge",
+    "temperature_sensor": "Temperatursensor",
+    "humidity_sensor": "Fuktighetssensor",
+    "sensors": "Ekstra sensorer",
+    "entities": "Enheter",
+    "alerts": "Varsler",
+    "auto_entities": "Legg til enheter, sensorer og varsler fra området",
+    "show_entity_names": "Vis enhetsnavn",
+    "show_entity_states": "Vis enhetstilstand",
+    "highlight_active": "Fremhev kortet når noe er på",
+    "tap_action": "Trykkhandling",
+    "hold_action": "Holdhandling",
+    "double_tap_action": "Dobbelttrykkhandling",
+    "section_sensors": "Sensorer",
+    "section_entities": "Enheter og varsler",
+    "section_appearance": "Utseende",
+    "section_interactions": "Interaksjoner"
+  }
+}

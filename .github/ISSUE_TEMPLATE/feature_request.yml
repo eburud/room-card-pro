@@ -1,0 +1,14 @@
+name: Feature request
+description: Suggest an idea for Room Card Pro.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like the card to do?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example configuration or sketch

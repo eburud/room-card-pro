@@ -1,0 +1,206 @@
+import {
+  ALERT_DEVICE_CLASSES,
+  AUTO_ENTITY_DOMAINS,
+  NAMED_COLORS,
+  OFF_STATES,
+  TOGGLE_DOMAINS,
+  UNAVAILABLE_STATES,
+} from './const';
+import type {
+  EntityConfig,
+  EntityConfigLike,
+  HassEntity,
+  HomeAssistant,
+  ResolvedRoom,
+  RoomCardConfig,
+} from './types';
+
+const ENTITY_ID_RE = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+
+export class ConfigError extends Error {}
+
+export function computeDomain(entityId: string): string {
+  return entityId.slice(0, entityId.indexOf('.'));
+}
+
+export function normalizeEntity(item: EntityConfigLike): EntityConfig {
+  return typeof item === 'string' ? { entity: item } : { ...item };
+}
+
+function validateEntityList(list: unknown, key: string): void {
+  if (list === undefined) return;
+  if (!Array.isArray(list)) throw new ConfigError(`'${key}' must be a list`);
+  list.forEach((item, i) => {
+    const id = typeof item === 'string' ? item : (item as EntityConfig | null)?.entity;
+    if (typeof id !== 'string' || !ENTITY_ID_RE.test(id)) {
+      throw new ConfigError(`'${key}[${i}]' is not a valid entity id`);
+    }
+  });
+}
+
+/** Validates a user config. Throws ConfigError with a readable message. */
+export function validateConfig(config: unknown): RoomCardConfig {
+  if (!config || typeof config !== 'object') throw new ConfigError('Invalid configuration');
+  const c = config as RoomCardConfig;
+  if (!c.area && !c.name && !c.entities?.length) {
+    throw new ConfigError("Set at least one of 'area', 'name' or 'entities'");
+  }
+  for (const key of ['temperature_sensor', 'humidity_sensor'] as const) {
+    const v = c[key];
+    if (v !== undefined && (typeof v !== 'string' || !ENTITY_ID_RE.test(v))) {
+      throw new ConfigError(`'${key}' is not a valid entity id`);
+    }
+  }
+  validateEntityList(c.entities, 'entities');
+  validateEntityList(c.sensors, 'sensors');
+  validateEntityList(c.alerts, 'alerts');
+  return c;
+}
+
+/** Entity ids assigned to an area directly or through their device. */
+export function areaEntityIds(hass: HomeAssistant, areaId: string): string[] {
+  const entities = hass.entities ?? {};
+  const devices = hass.devices ?? {};
+  return Object.values(entities)
+    .filter((e) => {
+      if (e.hidden || e.entity_category) return false;
+      if (e.area_id) return e.area_id === areaId;
+      return !!e.device_id && devices[e.device_id]?.area_id === areaId;
+    })
+    .map((e) => e.entity_id)
+    .filter((id) => id in hass.states)
+    .sort();
+}
+
+export function deviceClass(stateObj: HassEntity | undefined): string | undefined {
+  return stateObj?.attributes.device_class;
+}
+
+export function isUnavailable(stateObj: HassEntity | undefined): boolean {
+  return !stateObj || UNAVAILABLE_STATES.includes(stateObj.state);
+}
+
+export function isActive(stateObj: HassEntity | undefined): boolean {
+  if (!stateObj) return false;
+  return !OFF_STATES.includes(stateObj.state);
+}
+
+export function isToggleable(entityId: string): boolean {
+  return TOGGLE_DOMAINS.includes(computeDomain(entityId));
+}
+
+function findSensor(hass: HomeAssistant, ids: string[], cls: string): string | undefined {
+  return ids.find((id) => computeDomain(id) === 'sensor' && deviceClass(hass.states[id]) === cls);
+}
+
+/** Formats a numeric sensor, falling back to raw state + unit. */
+export function formatState(hass: HomeAssistant, stateObj: HassEntity): string {
+  if (hass.formatEntityState) return hass.formatEntityState(stateObj);
+  const unit = stateObj.attributes.unit_of_measurement;
+  return unit ? `${stateObj.state} ${unit}` : stateObj.state;
+}
+
+export function entityName(hass: HomeAssistant, conf: EntityConfig): string {
+  if (conf.name) return conf.name;
+  const stateObj = hass.states[conf.entity];
+  return stateObj?.attributes.friendly_name ?? conf.entity;
+}
+
+/** Resolves config + area registry data into everything the card renders. */
+export function resolveRoom(hass: HomeAssistant, config: RoomCardConfig): ResolvedRoom {
+  const area = config.area ? hass.areas?.[config.area] : undefined;
+  const areaIds = config.area ? areaEntityIds(hass, config.area) : [];
+  const auto = config.auto_entities ?? true;
+
+  const entities = config.entities
+    ? config.entities.map(normalizeEntity)
+    : auto
+      ? areaIds
+          .filter((id) => AUTO_ENTITY_DOMAINS.includes(computeDomain(id)))
+          .map((entity) => ({ entity }))
+      : [];
+
+  const alerts = config.alerts
+    ? config.alerts.map(normalizeEntity)
+    : auto
+      ? areaIds
+          .filter(
+            (id) =>
+              computeDomain(id) === 'binary_sensor' &&
+              ALERT_DEVICE_CLASSES.includes(deviceClass(hass.states[id]) ?? ''),
+          )
+          .map((entity) => ({ entity }))
+      : [];
+
+  return {
+    name: config.name ?? area?.name ?? config.area ?? '',
+    icon: config.icon ?? area?.icon ?? 'mdi:home',
+    temperature:
+      config.temperature_sensor ?? (auto ? findSensor(hass, areaIds, 'temperature') : undefined),
+    humidity: config.humidity_sensor ?? (auto ? findSensor(hass, areaIds, 'humidity') : undefined),
+    sensors: (config.sensors ?? []).map(normalizeEntity),
+    entities,
+    alerts,
+  };
+}
+
+/** All entity ids the card depends on, used to skip needless re-renders. */
+export function trackedEntityIds(room: ResolvedRoom): string[] {
+  const ids = [
+    room.temperature,
+    room.humidity,
+    ...room.sensors.map((s) => s.entity),
+    ...room.entities.map((e) => e.entity),
+    ...room.alerts.map((a) => a.entity),
+  ].filter((id): id is string => !!id);
+  return [...new Set(ids)];
+}
+
+export function hasRelevantChange(
+  oldHass: HomeAssistant | undefined,
+  newHass: HomeAssistant,
+  ids: string[],
+): boolean {
+  if (!oldHass) return true;
+  if (
+    oldHass.locale !== newHass.locale ||
+    oldHass.areas !== newHass.areas ||
+    oldHass.entities !== newHass.entities
+  ) {
+    return true;
+  }
+  return ids.some((id) => oldHass.states[id] !== newHass.states[id]);
+}
+
+/** Maps a ui_color name or raw CSS color to a CSS value. */
+export function resolveColor(color: string | undefined): string | undefined {
+  if (!color || color === 'state' || color === 'none') return undefined;
+  if (NAMED_COLORS.includes(color)) return `var(--${color}-color)`;
+  return color;
+}
+
+/** Default chip actions: toggle toggleable domains, else more-info. */
+export function withDefaultActions(conf: EntityConfig): EntityConfig {
+  return {
+    ...conf,
+    tap_action: conf.tap_action ?? { action: isToggleable(conf.entity) ? 'toggle' : 'more-info' },
+    hold_action: conf.hold_action ?? { action: 'more-info' },
+  };
+}
+
+/**
+ * Merges a new list of entity ids from the visual editor into the existing
+ * list, keeping per-entity options for ids that are still present.
+ */
+export function mergeEntityList(
+  existing: EntityConfigLike[] | undefined,
+  ids: string[] | undefined,
+): EntityConfigLike[] | undefined {
+  if (!ids || ids.length === 0) return undefined;
+  const byId = new Map((existing ?? []).map((e) => [normalizeEntity(e).entity, e]));
+  return ids.map((id) => byId.get(id) ?? id);
+}
+
+export function entityIdList(list: EntityConfigLike[] | undefined): string[] | undefined {
+  return list?.map((e) => normalizeEntity(e).entity);
+}

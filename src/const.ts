@@ -1,0 +1,94 @@
+declare const __VERSION__: string;
+
+export const CARD_VERSION: string = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev';
+export const CARD_TAG = 'room-card-pro';
+export const EDITOR_TAG = 'room-card-pro-editor';
+
+/** Domains added automatically as device chips when an area is set. */
+export const AUTO_ENTITY_DOMAINS = [
+  'light',
+  'switch',
+  'fan',
+  'cover',
+  'media_player',
+  'climate',
+  'humidifier',
+  'vacuum',
+];
+
+/** binary_sensor device classes treated as alerts when an area is set. */
+export const ALERT_DEVICE_CLASSES = [
+  'door',
+  'garage_door',
+  'window',
+  'opening',
+  'motion',
+  'occupancy',
+  'presence',
+  'moisture',
+  'smoke',
+  'gas',
+  'carbon_monoxide',
+  'problem',
+  'safety',
+];
+
+/** Domains a tap toggles by default. */
+export const TOGGLE_DOMAINS = [
+  'light',
+  'switch',
+  'fan',
+  'input_boolean',
+  'automation',
+  'cover',
+  'humidifier',
+  'siren',
+  'group',
+];
+
+export const OFF_STATES = [
+  'off',
+  'closed',
+  'idle',
+  'standby',
+  'paused',
+  'locked',
+  'docked',
+  'not_home',
+  'unavailable',
+  'unknown',
+];
+
+export const UNAVAILABLE_STATES = ['unavailable', 'unknown'];
+
+/** Named colors from Home Assistant's ui_color selector. */
+export const NAMED_COLORS = [
+  'primary',
+  'accent',
+  'red',
+  'pink',
+  'purple',
+  'deep-purple',
+  'indigo',
+  'blue',
+  'light-blue',
+  'cyan',
+  'teal',
+  'green',
+  'light-green',
+  'lime',
+  'yellow',
+  'amber',
+  'orange',
+  'deep-orange',
+  'brown',
+  'light-grey',
+  'grey',
+  'dark-grey',
+  'blue-grey',
+  'black',
+  'white',
+];
+
+export const HOLD_DELAY_MS = 500;
+export const DOUBLE_TAP_WINDOW_MS = 250;
