@@ -140,15 +140,17 @@ export function visibleSensorIds(hass: HomeAssistant, room: ResolvedRoom): strin
  * them from the left, ALERT_RING.step degrees apart.
  */
 export function alertRingPositions(count: number): { x: number; y: number }[] {
+  return Array.from({ length: Math.min(count, MAX_ALERTS) }, (_, i) => alertRingPosition(i));
+}
+
+/** Position of alert slot `i` on the ring, as a percentage of the icon box. */
+export function alertRingPosition(i: number): { x: number; y: number } {
   const { radius, start, step } = ALERT_RING;
-  const n = Math.min(count, MAX_ALERTS);
-  return Array.from({ length: n }, (_, i) => {
-    const angle = ((start - i * step) * Math.PI) / 180;
-    return {
-      x: Math.round((50 + radius * Math.cos(angle)) * 10) / 10,
-      y: Math.round((50 - radius * Math.sin(angle)) * 10) / 10,
-    };
-  });
+  const angle = ((start - i * step) * Math.PI) / 180;
+  return {
+    x: Math.round((50 + radius * Math.cos(angle)) * 10) / 10,
+    y: Math.round((50 - radius * Math.sin(angle)) * 10) / 10,
+  };
 }
 
 /**

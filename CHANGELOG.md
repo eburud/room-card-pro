@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Internal
+
+- Tests cover every line and branch, and CI now requires 100% coverage.
+- Simpler code for gesture targets, alert positions and the missing-area
+  warning, without checks for cases that cannot happen.
+
 ## [1.0.8] - 2026-12-22
 
 ### Changed

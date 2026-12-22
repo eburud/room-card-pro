@@ -40,6 +40,14 @@ describe('room-card-pro', () => {
     expect(window.customCards?.some((c) => c.type === 'room-card-pro')).toBe(true);
   });
 
+  it('redraws on a forced update with no property change', async () => {
+    const card = await mount({ area: 'living_room' });
+    const render = vi.spyOn(card as unknown as { render: () => unknown }, 'render');
+    card.requestUpdate();
+    await card.updateComplete;
+    expect(render).toHaveBeenCalledOnce();
+  });
+
   it('renders an area with sensors, round buttons, bubble and active alerts', async () => {
     const card = await mount({ area: 'living_room' });
     expect($(card, '.name')?.textContent).toBe('Living room');

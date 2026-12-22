@@ -6,7 +6,7 @@ import { GestureHandler, hasAction, runAction, type ActionTarget } from './actio
 import { CARD_TAG, CARD_VERSION, EDITOR_TAG } from './const';
 import './editor';
 import {
-  alertRingPositions,
+  alertRingPosition,
   alertSeverity,
   computeDomain,
   entityName,
@@ -52,8 +52,7 @@ export class RoomCardPro extends LitElement {
   @state() private _config?: RoomCardConfig;
 
   private _room?: ResolvedRoom;
-  private _gestures = new Map<string, GestureHandler>();
-  private _targets = new Map<string, ActionTarget>();
+  private _gestures = new Map<string, { handler: GestureHandler; ref: { target: ActionTarget } }>();
 
   static styles = cardStyles;
 
@@ -86,10 +85,9 @@ export class RoomCardPro extends LitElement {
   public override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._gestures.forEach((g) => {
-      g.dispose();
+      g.handler.dispose();
     });
     this._gestures.clear();
-    this._targets.clear();
   }
 
   protected override shouldUpdate(changed: PropertyValues<this>): boolean {
@@ -101,26 +99,29 @@ export class RoomCardPro extends LitElement {
   }
 
   protected override willUpdate(): void {
+    // shouldUpdate only lets an update through with a config and hass.
+    /* v8 ignore next */
     if (this._config && this.hass) this._room = resolveRoom(this.hass, this._config);
   }
 
   /** Returns a stable gesture handler; the target is refreshed on every render. */
   private _gesture(key: string, target: ActionTarget): GestureHandler {
-    this._targets.set(key, target);
-    let handler = this._gestures.get(key);
-    if (!handler) {
-      const current = (): ActionTarget => this._targets.get(key) ?? {};
-      handler = new GestureHandler(
-        (action) => {
-          runAction(this, current(), action);
-        },
-        () => ({
-          hasHold: hasAction(current().hold_action),
-          hasDoubleTap: hasAction(current().double_tap_action),
-        }),
-      );
-      this._gestures.set(key, handler);
+    const existing = this._gestures.get(key);
+    if (existing) {
+      existing.ref.target = target;
+      return existing.handler;
     }
+    const ref = { target };
+    const handler = new GestureHandler(
+      (action) => {
+        runAction(this, ref.target, action);
+      },
+      () => ({
+        hasHold: hasAction(ref.target.hold_action),
+        hasDoubleTap: hasAction(ref.target.double_tap_action),
+      }),
+    );
+    this._gestures.set(key, { handler, ref });
     return handler;
   }
 
@@ -128,12 +129,15 @@ export class RoomCardPro extends LitElement {
     const config = this._config;
     const room = this._room;
     const hass = this.hass;
+    // Narrows the types; shouldUpdate and willUpdate guarantee all three.
+    /* v8 ignore next */
     if (!config || !room || !hass) return nothing;
 
     const anyActive = room.entities.some((e) => isActive(hass.states[e.entity]));
     const highlight = (config.highlight_active ?? true) && anyActive;
     const accent = resolveColor(config.color);
-    const areaMissing = !!config.area && !!hass.areas && !hass.areas[config.area];
+    const missingArea =
+      config.area && hass.areas && !hass.areas[config.area] ? config.area : undefined;
 
     const cardTarget: ActionTarget = {
       tap_action: config.tap_action,
@@ -170,9 +174,9 @@ export class RoomCardPro extends LitElement {
             <div class="name">${room.name}</div>
             <div class="secondary">${this._renderSensors(hass, room)}</div>
             ${
-              areaMissing
+              missingArea
                 ? html`<div class="warning">
-                    ${localize(hass, 'card.no_area', { area: config.area ?? '' })}
+                    ${localize(hass, 'card.no_area', { area: missingArea })}
                   </div>`
                 : nothing
             }
@@ -213,11 +217,7 @@ export class RoomCardPro extends LitElement {
    */
   private _renderAlerts(hass: HomeAssistant, room: ResolvedRoom): TemplateResult[] {
     const alerts = visibleAlerts(hass, room.alerts);
-    const positions = alertRingPositions(alerts.length);
-    return alerts.flatMap((conf, i) => {
-      const pos = positions[i];
-      return pos ? [this._renderAlert(hass, conf, pos)] : [];
-    });
+    return alerts.map((conf, i) => this._renderAlert(hass, conf, alertRingPosition(i)));
   }
 
   private _renderAlert(

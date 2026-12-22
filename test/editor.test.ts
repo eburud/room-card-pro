@@ -72,6 +72,21 @@ describe('editor data mapping', () => {
     expect(names('Alerts')).not.toContain('entities');
   });
 
+  it('titles sections by entity id when the entity is unknown', () => {
+    const titles = (hass?: Parameters<typeof buildSchema>[0]) =>
+      buildSchema(hass, {
+        ...base,
+        entities: ['light.ghost'],
+        alerts: ['binary_sensor.ghost'],
+      })
+        .flatMap((s) => (s.schema as Schema[] | undefined) ?? [])
+        .filter((s) => s.type === 'expandable')
+        .map((s) => s.title);
+    const expected = ['Button 1: light.ghost', 'Alert 1: binary_sensor.ghost'];
+    expect(titles(makeHass())).toEqual(expected);
+    expect(titles(undefined)).toEqual(expected);
+  });
+
   it('adds a settings section per button, keyed by entity', () => {
     const schema = buildSchema(makeHass(), {
       ...base,

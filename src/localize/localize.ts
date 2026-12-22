@@ -30,7 +30,7 @@ export function localize(
   params: Record<string, string | number> = {},
 ): string {
   const lang = languageOf(hass);
-  const base = lang.split('-')[0] ?? lang;
+  const base = lang.replace(/-.*/, '');
   const dict = LANGUAGES[lang] ?? LANGUAGES[base] ?? en;
   const text = lookup(dict, key) ?? lookup(en, key) ?? key;
   return text.replace(/\{(\w+)\}/g, (match, name: string) =>

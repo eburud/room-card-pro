@@ -17,7 +17,8 @@ symlink `dist/room-card-pro.js` into `config/www/`.
 
 ## Rules for changes
 
-- `npm run check` must pass. Coverage must stay at or above 95% of lines.
+- `npm run check` must pass. Coverage must stay at 100%: add a test for new code,
+  or mark a branch that only narrows types with `/* v8 ignore next */` and a comment saying why.
 - New behaviour needs tests in `test/`.
 - New user-facing text goes in every file in `src/localize/languages/`.
   A test fails if a language is missing a key.

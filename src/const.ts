@@ -1,6 +1,7 @@
 declare const __VERSION__: string;
 
-export const CARD_VERSION: string = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev';
+/** Set from package.json by the build (vite.config.ts `define`). */
+export const CARD_VERSION: string = __VERSION__;
 export const CARD_TAG = 'room-card-pro';
 export const EDITOR_TAG = 'room-card-pro-editor';
 
