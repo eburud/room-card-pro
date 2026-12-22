@@ -20,7 +20,8 @@
     "hold_action": "Hold action",
     "double_tap_action": "Double-tap action",
     "section_sensors": "Sensors",
-    "section_entities": "Devices and alerts",
+    "section_entities": "Devices",
+    "section_alerts": "Alerts",
     "section_appearance": "Appearance",
     "section_interactions": "Interactions",
     "helper": {

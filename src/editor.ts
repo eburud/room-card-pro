@@ -141,6 +141,15 @@ export function buildSchema(hass?: HomeAssistant, config?: RoomCardConfig): Sche
         { name: 'auto_devices', selector: { boolean: {} } },
         { name: 'entities', selector: { entity: { multiple: true, reorder: true } } },
         ...buttons,
+      ],
+    },
+    {
+      type: 'expandable',
+      name: '',
+      flatten: true,
+      title: t('section_alerts'),
+      icon: 'mdi:alert-circle-outline',
+      schema: [
         { name: 'auto_alerts', selector: { boolean: {} } },
         {
           name: 'alerts',

@@ -68,9 +68,10 @@ describe('editor data mapping', () => {
     const names = (title: string) =>
       (buildSchema().find((s) => s.title === title)!.schema as Schema[]).map((f) => f.name);
     expect(names('Sensors')[0]).toBe('auto_sensors');
-    const devices = names('Devices and alerts');
-    expect(devices.indexOf('auto_devices')).toBe(devices.indexOf('entities') - 1);
-    expect(devices.indexOf('auto_alerts')).toBe(devices.indexOf('alerts') - 1);
+    expect(names('Devices').slice(0, 2)).toEqual(['auto_devices', 'entities']);
+    expect(names('Alerts').slice(0, 2)).toEqual(['auto_alerts', 'alerts']);
+    expect(names('Devices')).not.toContain('alerts');
+    expect(names('Alerts')).not.toContain('entities');
   });
 
   it('adds a settings section per button, keyed by entity', () => {
@@ -78,7 +79,7 @@ describe('editor data mapping', () => {
       ...base,
       entities: ['light.ceiling', 'switch.fan', 'media_player.tv'],
     });
-    const devices = schema.find((s) => s.title === 'Devices and alerts')!.schema as Schema[];
+    const devices = schema.find((s) => s.title === 'Devices')!.schema as Schema[];
     const sections = devices.filter((s) => s.type === 'expandable');
     expect(sections.map((s) => [s.name, s.title])).toEqual([
       ['button__light.ceiling', 'Button 1: Ceiling'],
@@ -147,7 +148,7 @@ describe('editor data mapping', () => {
         { entity: 'binary_sensor.motion', severity: 'info' as const },
       ],
     };
-    const devices = buildSchema(makeHass(), config).find((s) => s.title === 'Devices and alerts')!
+    const devices = buildSchema(makeHass(), config).find((s) => s.title === 'Alerts')!
       .schema as Schema[];
     const sections = devices.filter((s) => (s.name as string).startsWith(ALERT_PREFIX));
     expect(sections.map((s) => s.title)).toEqual(['Alert 1: Window', 'Alert 2: Motion']);
@@ -202,7 +203,8 @@ describe('editor data mapping', () => {
     const schema = buildSchema(makeHass({ locale: { language: 'nb' } }));
     expect(schema.map((s) => s.title).filter(Boolean)).toEqual([
       'Sensorer',
-      'Enheter og varsler',
+      'Enheter',
+      'Varsler',
       'Utseende',
       'Interaksjoner',
     ]);

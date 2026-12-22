@@ -20,7 +20,8 @@
     "hold_action": "Holdhandling",
     "double_tap_action": "Dobbelttrykkhandling",
     "section_sensors": "Sensorer",
-    "section_entities": "Enheter og varsler",
+    "section_entities": "Enheter",
+    "section_alerts": "Varsler",
     "section_appearance": "Utseende",
     "section_interactions": "Interaksjoner",
     "helper": {

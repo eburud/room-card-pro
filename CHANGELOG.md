@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.6] - 2026-12-22
+
+### Changed
+
+- The visual editor has separate Devices and Alerts sections instead of one
+  shared section.
+
 ## [1.0.5] - 2026-12-22
 
 ### Added
