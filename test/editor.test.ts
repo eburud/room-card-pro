@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  ALERT_PREFIX,
+  BUTTON_PREFIX,
   RoomCardProEditor,
   buildSchema,
   fromFormData,
@@ -7,6 +9,8 @@ import {
   toFormData,
 } from '../src/editor';
 import { makeHass } from './fixtures';
+
+type Schema = Record<string, unknown>;
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -20,7 +24,9 @@ describe('editor data mapping', () => {
     expect(
       toFormData({ ...base, entities: [{ entity: 'light.a', name: 'A' }, 'light.b'] }),
     ).toMatchObject({
-      auto_entities: true,
+      auto_devices: true,
+      auto_sensors: true,
+      auto_alerts: true,
       highlight_active: true,
       entities: ['light.a', 'light.b'],
       alerts: undefined,
@@ -45,9 +51,138 @@ describe('editor data mapping', () => {
   });
 
   it('keeps non-default booleans', () => {
-    expect(fromFormData(base, { ...base, auto_entities: false })).toMatchObject({
-      auto_entities: false,
+    const next = fromFormData(base, { ...toFormData(base), auto_alerts: false });
+    expect(next).toEqual({ ...base, auto_alerts: false });
+  });
+
+  it('turns the older auto_entities into the three settings', () => {
+    const previous = { ...base, auto_entities: false };
+    const data = toFormData(previous);
+    expect(data).toMatchObject({ auto_devices: false, auto_sensors: false, auto_alerts: false });
+    expect(data).not.toHaveProperty('auto_entities');
+    const next = fromFormData(previous, { ...data, auto_sensors: true });
+    expect(next).toEqual({ ...base, auto_devices: false, auto_alerts: false });
+  });
+
+  it('places each area setting in its own section', () => {
+    const names = (title: string) =>
+      (buildSchema().find((s) => s.title === title)!.schema as Schema[]).map((f) => f.name);
+    expect(names('Sensors')[0]).toBe('auto_sensors');
+    const devices = names('Devices and alerts');
+    expect(devices.indexOf('auto_devices')).toBe(devices.indexOf('entities') - 1);
+    expect(devices.indexOf('auto_alerts')).toBe(devices.indexOf('alerts') - 1);
+  });
+
+  it('adds a settings section per button, keyed by entity', () => {
+    const schema = buildSchema(makeHass(), {
+      ...base,
+      entities: ['light.ceiling', 'switch.fan', 'media_player.tv'],
     });
+    const devices = schema.find((s) => s.title === 'Devices and alerts')!.schema as Schema[];
+    const sections = devices.filter((s) => s.type === 'expandable');
+    expect(sections.map((s) => [s.name, s.title])).toEqual([
+      ['button__light.ceiling', 'Button 1: Ceiling'],
+      ['button__switch.fan', 'Button 2: Fan plug'],
+      ['button__media_player.tv', 'Button 3: TV'],
+    ]);
+    const fields = (sections[0].schema as Schema[]).flatMap(
+      (f) => (f.schema as Schema[] | undefined) ?? [f],
+    );
+    expect(fields.map((f) => f.name)).toEqual([
+      'name',
+      'icon',
+      'color',
+      'tap_action',
+      'hold_action',
+      'double_tap_action',
+    ]);
+    const tap = (s: Schema) =>
+      (
+        (s.schema as Schema[]).find((f) => f.name === 'tap_action')!.selector as {
+          ui_action: { default_action: string };
+        }
+      ).ui_action.default_action;
+    expect(tap(sections[0])).toBe('toggle');
+    expect(tap(sections[2])).toBe('more-info');
+    expect(
+      buildSchema(makeHass(), base).flatMap((s) => (s.schema as Schema[]) ?? []),
+    ).not.toContainEqual(expect.objectContaining({ type: 'expandable' }));
+  });
+
+  it('round-trips button settings and drops cleared ones', () => {
+    const previous = {
+      ...base,
+      entities: [
+        { entity: 'light.a', name: 'A', icon: 'mdi:lamp', unknown_option: 1 } as never,
+        'light.b',
+      ],
+    };
+    const data = toFormData(previous);
+    expect(data[`${BUTTON_PREFIX}light.a`]).toMatchObject({ name: 'A', icon: 'mdi:lamp' });
+    const next = fromFormData(previous, {
+      ...data,
+      [`${BUTTON_PREFIX}light.a`]: { name: '', icon: 'mdi:lamp', color: 'state' },
+      [`${BUTTON_PREFIX}light.b`]: {
+        color: 'purple',
+        tap_action: { action: 'more-info' },
+      },
+    });
+    expect(next.entities).toEqual([
+      { entity: 'light.a', icon: 'mdi:lamp', unknown_option: 1 },
+      { entity: 'light.b', color: 'purple', tap_action: { action: 'more-info' } },
+    ]);
+    expect(Object.keys(next).some((k) => k.startsWith(BUTTON_PREFIX))).toBe(false);
+    const cleared = fromFormData(previous, {
+      ...data,
+      [`${BUTTON_PREFIX}light.a`]: {},
+    });
+    expect(cleared.entities).toEqual([{ entity: 'light.a', unknown_option: 1 }, 'light.b']);
+  });
+
+  it('adds a severity section per alert and saves only a chosen severity', () => {
+    const config = {
+      ...base,
+      alerts: [
+        'binary_sensor.window',
+        { entity: 'binary_sensor.motion', severity: 'info' as const },
+      ],
+    };
+    const devices = buildSchema(makeHass(), config).find((s) => s.title === 'Devices and alerts')!
+      .schema as Schema[];
+    const sections = devices.filter((s) => (s.name as string).startsWith(ALERT_PREFIX));
+    expect(sections.map((s) => s.title)).toEqual(['Alert 1: Window', 'Alert 2: Motion']);
+    const severity = (sections[0].schema as Schema[])[0] as {
+      selector: { select: { options: { value: string }[] } };
+    };
+    expect(severity.selector.select.options.map((o) => o.value)).toEqual([
+      'auto',
+      'error',
+      'warning',
+      'info',
+    ]);
+
+    const data = toFormData(config);
+    expect(data[`${ALERT_PREFIX}binary_sensor.window`]).toMatchObject({ severity: 'auto' });
+    expect(data[`${ALERT_PREFIX}binary_sensor.motion`]).toMatchObject({ severity: 'info' });
+    const next = fromFormData(config, {
+      ...data,
+      [`${ALERT_PREFIX}binary_sensor.window`]: { severity: 'error' },
+      [`${ALERT_PREFIX}binary_sensor.motion`]: { severity: 'auto' },
+    });
+    expect(next.alerts).toEqual([
+      { entity: 'binary_sensor.window', severity: 'error' },
+      'binary_sensor.motion',
+    ]);
+    expect(Object.keys(next).some((k) => k.startsWith(ALERT_PREFIX))).toBe(false);
+  });
+
+  it('keeps button settings with their entity when the list is reordered', () => {
+    const previous = { ...base, entities: [{ entity: 'light.a', icon: 'mdi:lamp' }, 'light.b'] };
+    const next = fromFormData(previous, {
+      ...toFormData(previous),
+      entities: ['light.b', 'light.a', 'light.c'],
+    });
+    expect(next.entities).toEqual(['light.b', { entity: 'light.a', icon: 'mdi:lamp' }, 'light.c']);
   });
 
   it('makes every entity list reorderable', () => {
@@ -91,6 +226,16 @@ describe('room-card-pro-editor', () => {
       .computeHelper;
     expect(helper({ name: 'alerts' })).toContain('left to right');
     expect(helper({ name: 'name' })).toBeUndefined();
+    const label = form.computeLabel as unknown as (
+      s: { name: string },
+      d?: unknown,
+      o?: { path?: string[] },
+    ) => string;
+    expect(label({ name: 'color' })).toBe('Accent color');
+    expect(label({ name: 'color' }, {}, { path: ['button__light.ceiling'] })).toBe('Color when on');
+    expect(label({ name: 'severity' }, {}, { path: ['alert__binary_sensor.window'] })).toBe(
+      'Severity when on',
+    );
 
     const listener = vi.fn();
     editor.addEventListener('config-changed', listener);

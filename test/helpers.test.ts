@@ -36,6 +36,14 @@ describe('validateConfig', () => {
     [{ type: 'x', name: 'A', entities: ['light.a', 'Bad'] }, "'entities[1]'"],
     [{ type: 'x', name: 'A', alerts: [{ name: 'x' }] }, "'alerts[0]'"],
     [{ type: 'x', name: 'A', sensors: [null] }, "'sensors[0]'"],
+    [
+      {
+        type: 'x',
+        name: 'A',
+        alerts: ['binary_sensor.a', { entity: 'binary_sensor.b', severity: 'red' }],
+      },
+      "'alerts[1].severity' must be error, warning or info",
+    ],
   ])('rejects %j', (config, message) => {
     expect(() => validateConfig(config)).toThrow(message);
   });
@@ -157,13 +165,45 @@ describe('resolveRoom', () => {
     });
   });
 
-  it('disables discovery with auto_entities: false', () => {
+  it('disables all discovery with the older auto_entities: false', () => {
     const room = resolveRoom(makeHass(), {
       type: 'x',
       area: 'living_room',
       auto_entities: false,
     });
     expect(room).toMatchObject({ entities: [], alerts: [], temperature: undefined });
+  });
+
+  it('turns devices, sensors and alerts from the area off separately', () => {
+    const hass = makeHass();
+    const area = { type: 'x', area: 'living_room' };
+    const full = resolveRoom(hass, area);
+    expect(full.entities.length).toBeGreaterThan(0);
+    expect(full.alerts.length).toBeGreaterThan(0);
+    expect(full.temperature).toBe('sensor.temp');
+
+    const noDevices = resolveRoom(hass, { ...area, auto_devices: false });
+    expect(noDevices).toMatchObject({
+      entities: [],
+      alerts: full.alerts,
+      temperature: 'sensor.temp',
+    });
+    const noSensors = resolveRoom(hass, { ...area, auto_sensors: false });
+    expect(noSensors).toMatchObject({
+      entities: full.entities,
+      alerts: full.alerts,
+      temperature: undefined,
+      humidity: undefined,
+    });
+    const noAlerts = resolveRoom(hass, { ...area, auto_alerts: false });
+    expect(noAlerts).toMatchObject({
+      entities: full.entities,
+      alerts: [],
+      temperature: 'sensor.temp',
+    });
+    // A new setting wins over the older one.
+    const onlyAlerts = resolveRoom(hass, { ...area, auto_entities: false, auto_alerts: true });
+    expect(onlyAlerts).toMatchObject({ entities: [], alerts: full.alerts, temperature: undefined });
   });
 
   it('falls back to area id, then default icon', () => {

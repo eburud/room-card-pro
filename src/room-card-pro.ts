@@ -3,12 +3,12 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { GestureHandler, hasAction, runAction, type ActionTarget } from './actions';
-import { CARD_TAG, CARD_VERSION, DANGER_DEVICE_CLASSES, EDITOR_TAG } from './const';
+import { CARD_TAG, CARD_VERSION, EDITOR_TAG } from './const';
 import './editor';
 import {
   alertRingPositions,
+  alertSeverity,
   computeDomain,
-  deviceClass,
   entityName,
   formatState,
   hasRelevantChange,
@@ -221,9 +221,9 @@ export class RoomCardPro extends LitElement {
     const label = active
       ? `${localize(hass, 'card.alert')}: ${name}`
       : `${name}: ${unavailable ? localize(hass, 'card.unavailable') : formatState(hass, stateObj!)}`;
-    const danger = active && DANGER_DEVICE_CLASSES.includes(deviceClass(stateObj) ?? '');
+    const severity = active ? alertSeverity(conf, stateObj) : undefined;
     return html`<button
-      class=${classMap({ alert: true, active, danger, unavailable })}
+      class=${classMap({ alert: true, active, unavailable, [severity ?? 'none']: !!severity })}
       style=${styleMap({ left: `${pos.x}%`, top: `${pos.y}%` })}
       title=${label}
       aria-label=${label}
@@ -260,7 +260,8 @@ export class RoomCardPro extends LitElement {
     return html`<button
       class=${classMap({ button: true, on: active, unavailable })}
       style=${styleMap({
-        '--rcp-button-on': `var(--state-${domain}-active-color, var(--rcp-accent))`,
+        '--rcp-button-on':
+          resolveColor(conf.color) ?? `var(--state-${domain}-active-color, var(--rcp-accent))`,
       })}
       title="${name}: ${stateText}"
       aria-label="${name}: ${stateText}"

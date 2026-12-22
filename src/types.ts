@@ -59,10 +59,16 @@ export interface EntityConfig {
   entity: string;
   name?: string;
   icon?: string;
+  /** Button color while on; defaults to the domain's state color. */
+  color?: string;
+  /** Alert severity while on: red, orange or blue. Errors also pulse. */
+  severity?: AlertSeverity;
   tap_action?: ActionConfig;
   hold_action?: ActionConfig;
   double_tap_action?: ActionConfig;
 }
+
+export type AlertSeverity = 'error' | 'warning' | 'info';
 
 export type EntityConfigLike = string | EntityConfig;
 
@@ -77,6 +83,13 @@ export interface RoomCardConfig {
   sensors?: EntityConfigLike[];
   entities?: EntityConfigLike[];
   alerts?: EntityConfigLike[];
+  /** Add devices from the area when `entities` is not set. */
+  auto_devices?: boolean;
+  /** Add the area's temperature and humidity sensors when not set. */
+  auto_sensors?: boolean;
+  /** Add the area's alert sensors when `alerts` is not set. */
+  auto_alerts?: boolean;
+  /** @deprecated Sets all three of the above; kept for older configs. */
   auto_entities?: boolean;
   highlight_active?: boolean;
   tap_action?: ActionConfig;

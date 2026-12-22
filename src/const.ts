@@ -33,7 +33,10 @@ export const ALERT_DEVICE_CLASSES = [
   'safety',
 ];
 
-/** Alert device classes shown in the danger color instead of the room color. */
+/** Alert severities, from most to least severe. */
+export const SEVERITIES = ['error', 'warning', 'info'] as const;
+
+/** Alert device classes that default to the 'error' severity. */
 export const DANGER_DEVICE_CLASSES = [
   'moisture',
   'smoke',

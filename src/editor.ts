@@ -2,7 +2,14 @@ import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { fireEvent } from './actions';
 import { EDITOR_TAG } from './const';
-import { entityIdList, mergeEntityList } from './helpers';
+import {
+  AUTO_KEYS,
+  autoEnabled,
+  entityIdList,
+  isToggleable,
+  mergeEntityList,
+  normalizeEntity,
+} from './helpers';
 import { localize } from './localize/localize';
 import type { EntityConfigLike, HomeAssistant, RoomCardConfig } from './types';
 
@@ -11,8 +18,87 @@ type Schema = Record<string, unknown>;
 const LIST_KEYS = ['entities', 'alerts', 'sensors'] as const;
 type ListKey = (typeof LIST_KEYS)[number];
 
-export function buildSchema(hass?: HomeAssistant): Schema[] {
+/** Form key of a button's settings section, keyed by entity so it follows reordering. */
+export const BUTTON_PREFIX = 'button__';
+const BUTTON_KEYS = ['name', 'icon', 'color', 'tap_action', 'hold_action', 'double_tap_action'];
+
+/** Form key of an alert's settings section. */
+export const ALERT_PREFIX = 'alert__';
+const ALERT_KEYS = ['name', 'icon', 'severity', 'tap_action'];
+
+/** Per-item sections: the list they belong to, their form prefix and fields. */
+const ITEM_SECTIONS = [
+  { list: 'entities', prefix: BUTTON_PREFIX, keys: BUTTON_KEYS },
+  { list: 'alerts', prefix: ALERT_PREFIX, keys: ALERT_KEYS },
+] as const;
+
+/** A collapsible section with one alert's own settings. */
+function alertSchema(hass: HomeAssistant | undefined, id: string, index: number): Schema {
+  const name = hass?.states[id]?.attributes.friendly_name ?? id;
   const t = (key: string): string => localize(hass, `editor.${key}`);
+  return {
+    type: 'expandable',
+    name: `${ALERT_PREFIX}${id}`,
+    title: localize(hass, 'editor.alert_title', { n: index + 1, name }),
+    icon: 'mdi:alert-circle-outline',
+    schema: [
+      {
+        name: 'severity',
+        selector: {
+          select: {
+            mode: 'dropdown',
+            options: ['auto', 'error', 'warning', 'info'].map((value) => ({
+              value,
+              label: t(`severity_${value}`),
+            })),
+          },
+        },
+      },
+      {
+        type: 'grid',
+        name: '',
+        schema: [
+          { name: 'name', selector: { text: {} } },
+          { name: 'icon', selector: { icon: {} } },
+        ],
+      },
+      { name: 'tap_action', selector: { ui_action: { default_action: 'more-info' } } },
+    ],
+  };
+}
+
+/** A collapsible section with one device button's own settings. */
+function buttonSchema(hass: HomeAssistant | undefined, id: string, index: number): Schema {
+  const name = hass?.states[id]?.attributes.friendly_name ?? id;
+  return {
+    type: 'expandable',
+    name: `${BUTTON_PREFIX}${id}`,
+    title: localize(hass, 'editor.button_title', { n: index + 1, name }),
+    icon: 'mdi:gesture-tap-button',
+    schema: [
+      {
+        type: 'grid',
+        name: '',
+        schema: [
+          { name: 'name', selector: { text: {} } },
+          { name: 'icon', selector: { icon: {} } },
+        ],
+      },
+      { name: 'color', selector: { ui_color: { include_state: true } } },
+      {
+        name: 'tap_action',
+        selector: { ui_action: { default_action: isToggleable(id) ? 'toggle' : 'more-info' } },
+      },
+      { name: 'hold_action', selector: { ui_action: { default_action: 'more-info' } } },
+      { name: 'double_tap_action', selector: { ui_action: {} } },
+    ],
+  };
+}
+
+export function buildSchema(hass?: HomeAssistant, config?: RoomCardConfig): Schema[] {
+  const t = (key: string): string => localize(hass, `editor.${key}`);
+  const buttons = (entityIdList(config?.entities) ?? []).map((id, i) => buttonSchema(hass, id, i));
+  const alerts = (entityIdList(config?.alerts) ?? []).map((id, i) => alertSchema(hass, id, i));
   return [
     { name: 'area', selector: { area: {} } },
     {
@@ -30,6 +116,7 @@ export function buildSchema(hass?: HomeAssistant): Schema[] {
       title: t('section_sensors'),
       icon: 'mdi:thermometer',
       schema: [
+        { name: 'auto_sensors', selector: { boolean: {} } },
         {
           name: 'temperature_sensor',
           selector: { entity: { filter: { domain: 'sensor', device_class: 'temperature' } } },
@@ -51,14 +138,17 @@ export function buildSchema(hass?: HomeAssistant): Schema[] {
       title: t('section_entities'),
       icon: 'mdi:lightbulb-group',
       schema: [
-        { name: 'auto_entities', selector: { boolean: {} } },
+        { name: 'auto_devices', selector: { boolean: {} } },
         { name: 'entities', selector: { entity: { multiple: true, reorder: true } } },
+        ...buttons,
+        { name: 'auto_alerts', selector: { boolean: {} } },
         {
           name: 'alerts',
           selector: {
             entity: { multiple: true, reorder: true, filter: { domain: 'binary_sensor' } },
           },
         },
+        ...alerts,
       ],
     },
     {
@@ -87,20 +177,60 @@ export function buildSchema(hass?: HomeAssistant): Schema[] {
   ];
 }
 
-/** Config shown in the form: entity lists flattened to ids, defaults filled in. */
+/**
+ * Config shown in the form: entity lists flattened to ids, defaults filled in,
+ * and each button's and alert's own settings in its section.
+ */
 export function toFormData(config: RoomCardConfig): Record<string, unknown> {
+  const sections = Object.fromEntries(
+    ITEM_SECTIONS.flatMap(({ list, prefix, keys }) =>
+      (config[list] ?? []).map((item) => {
+        const conf = normalizeEntity(item) as unknown as Record<string, unknown>;
+        const settings = Object.fromEntries(keys.map((k) => [k, conf[k]]));
+        if (list === 'alerts') settings.severity ??= 'auto';
+        return [`${prefix}${conf.entity as string}`, settings];
+      }),
+    ),
+  );
+  const rest: Partial<RoomCardConfig> = { ...config };
+  delete rest.auto_entities;
+  const auto = Object.fromEntries(AUTO_KEYS.map((key) => [key, autoEnabled(config, key)]));
   return {
-    auto_entities: true,
     highlight_active: true,
-    ...config,
+    ...rest,
+    ...auto,
     entities: entityIdList(config.entities),
     alerts: entityIdList(config.alerts),
     sensors: entityIdList(config.sensors),
+    ...sections,
   };
 }
 
+/** Values that mean "use the default" in a section. */
+const SECTION_DEFAULTS: Record<string, unknown> = { color: 'state', severity: 'auto' };
+
+/** Applies a section to its entity, dropping cleared and default values. */
+function applySection(
+  item: EntityConfigLike,
+  keys: readonly string[],
+  settings: unknown,
+): EntityConfigLike {
+  if (!settings || typeof settings !== 'object') return item;
+  const conf: Record<string, unknown> = { ...normalizeEntity(item) };
+  for (const key of keys) {
+    const val = (settings as Record<string, unknown>)[key];
+    if (val === undefined || val === '' || SECTION_DEFAULTS[key] === val) delete conf[key];
+    else conf[key] = val;
+  }
+  return Object.keys(conf).length === 1
+    ? (conf.entity as string)
+    : (conf as unknown as EntityConfigLike);
+}
+
 const DEFAULTS: Record<string, unknown> = {
-  auto_entities: true,
+  auto_devices: true,
+  auto_sensors: true,
+  auto_alerts: true,
   highlight_active: true,
 };
 
@@ -109,15 +239,27 @@ export function fromFormData(
   previous: RoomCardConfig,
   value: Record<string, unknown>,
 ): RoomCardConfig {
-  const next: Record<string, unknown> = { ...value, type: previous.type };
+  // The three auto_* settings replace auto_entities, which the form never shows.
+  const rest = { ...value };
+  delete rest.auto_entities;
+  const next: Record<string, unknown> = { ...rest, type: previous.type };
   for (const key of LIST_KEYS) {
     next[key] = mergeEntityList(
       previous[key as ListKey] as EntityConfigLike[] | undefined,
       value[key] as string[] | undefined,
     );
   }
+  for (const { list, prefix, keys } of ITEM_SECTIONS) {
+    const items = next[list] as EntityConfigLike[] | undefined;
+    next[list] = items?.map((item) =>
+      applySection(item, keys, value[`${prefix}${normalizeEntity(item).entity}`]),
+    );
+  }
+  const isSection = (key: string) => ITEM_SECTIONS.some((s) => key.startsWith(s.prefix));
   for (const [key, val] of Object.entries(next)) {
-    if (val === undefined || val === '' || DEFAULTS[key] === val) delete next[key];
+    if (isSection(key) || val === undefined || val === '' || DEFAULTS[key] === val) {
+      delete next[key];
+    }
   }
   return next as unknown as RoomCardConfig;
 }
@@ -143,7 +285,7 @@ export class RoomCardProEditor extends LitElement {
       <ha-form
         .hass=${this.hass}
         .data=${toFormData(this._config)}
-        .schema=${buildSchema(this.hass)}
+        .schema=${buildSchema(this.hass, this._config)}
         .computeLabel=${this._computeLabel}
         .computeHelper=${this._computeHelper}
         @value-changed=${this._valueChanged}
@@ -151,8 +293,19 @@ export class RoomCardProEditor extends LitElement {
     `;
   }
 
-  private _computeLabel = (schema: { name: string }): string =>
-    localize(this.hass, `editor.${schema.name}`);
+  private _computeLabel = (
+    schema: { name: string },
+    _data?: unknown,
+    options?: { path?: string[] },
+  ): string => {
+    const path = options?.path ?? [];
+    const scope = path.some((p) => p.startsWith(BUTTON_PREFIX))
+      ? 'button_'
+      : path.some((p) => p.startsWith(ALERT_PREFIX))
+        ? 'alert_'
+        : '';
+    return localize(this.hass, `editor.${scope}${schema.name}`);
+  };
 
   private _computeHelper = (schema: { name: string }): string | undefined => {
     const key = `editor.helper.${schema.name}`;

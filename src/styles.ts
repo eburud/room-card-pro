@@ -9,6 +9,8 @@ export const cardStyles = css`
   :host {
     --rcp-accent: var(--amber-color, #ffc107);
     --rcp-alert: var(--error-color, #db4437);
+    --rcp-alert-warning: var(--warning-color, #ff9800);
+    --rcp-alert-info: var(--info-color, #039be5);
     --rcp-button-size: 40px;
     --rcp-button-gap: 6px;
     --rcp-bubble-opacity: 30%;
@@ -201,14 +203,56 @@ export const cardStyles = css`
     box-shadow: 0 0 0 1.5px var(--rcp-accent);
   }
 
-  .alert.danger {
-    color: var(--rcp-alert);
+  /* Severity colors while on: error red, warning orange, info blue. */
+  .alert.error {
+    --rcp-severity: var(--rcp-alert);
+  }
+
+  .alert.warning {
+    --rcp-severity: var(--rcp-alert-warning);
+  }
+
+  .alert.info {
+    --rcp-severity: var(--rcp-alert-info);
+  }
+
+  .alert.error,
+  .alert.warning,
+  .alert.info {
+    color: var(--rcp-severity);
     background: color-mix(
       in srgb,
-      var(--rcp-alert) 35%,
+      var(--rcp-severity) 35%,
       var(--ha-card-background, var(--card-background-color, #1c1c1c))
     );
-    box-shadow: 0 0 0 1.5px var(--rcp-alert);
+    box-shadow: 0 0 0 1.5px var(--rcp-severity);
+  }
+
+  /* Errors pulse: one beat every 0.5 s. */
+  .alert.error {
+    animation: rcp-pulse var(--rcp-pulse-duration, 0.5s) ease-in-out infinite;
+  }
+
+  @keyframes rcp-pulse {
+    0%,
+    100% {
+      scale: 1;
+      box-shadow:
+        0 0 0 1.5px var(--rcp-severity),
+        0 0 0 0 color-mix(in srgb, var(--rcp-severity) 70%, transparent);
+    }
+    50% {
+      scale: 1.12;
+      box-shadow:
+        0 0 0 1.5px var(--rcp-severity),
+        0 0 0 5px color-mix(in srgb, var(--rcp-severity) 0%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .alert.error {
+      animation: none;
+    }
   }
 
   /* Room for four buttons: each gets a quarter of the height, capped. */

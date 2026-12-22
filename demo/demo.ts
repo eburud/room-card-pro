@@ -171,8 +171,8 @@ const configs: RoomCardConfig[] = [
     ],
     alerts: [
       'binary_sensor.terrace_door',
-      'binary_sensor.living_room_window',
-      'binary_sensor.living_room_motion',
+      { entity: 'binary_sensor.living_room_window', severity: 'warning' },
+      { entity: 'binary_sensor.living_room_motion', severity: 'info' },
       'binary_sensor.sofa_presence',
       'binary_sensor.tv_vibration',
       'binary_sensor.living_room_smoke',

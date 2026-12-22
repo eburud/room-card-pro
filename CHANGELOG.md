@@ -4,6 +4,25 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.4] - 2026-12-22
+
+### Added
+
+- Each device button can be set up in the visual editor: open its section
+  under the device list to set its name, icon, color and tap, hold and
+  double-tap actions. The settings follow the button when you reorder.
+- New `color` option for a button: its color while on. Without it, the
+  button uses Home Assistant's state color for its domain.
+- Adding devices, sensors and alerts from the area are three separate
+  settings: `auto_devices`, `auto_sensors` and `auto_alerts`, each in its own
+  section of the visual editor. `auto_entities` from older versions still
+  sets all three, and the editor replaces it when you save.
+- New `severity` option for an alert: `error` (red, pulsing every 0.5 s),
+  `warning` (orange) or `info` (blue) while it is on. Leaks, smoke, gas and
+  other danger sensors are errors by default; other alerts keep the room
+  color. Set it in the visual editor in each alert's section, which also
+  has its name, icon and tap action. The pulse respects reduced motion.
+
 ## [1.0.3] - 2026-12-22
 
 ### Changed

@@ -15,7 +15,6 @@
     "sensors": "Ekstra sensorer",
     "entities": "Enheter",
     "alerts": "Varsler",
-    "auto_entities": "Legg til enheter, sensorer og varsler fra området",
     "highlight_active": "Gjør sirkelen sterkere når noe er på",
     "tap_action": "Trykkhandling",
     "hold_action": "Holdhandling",
@@ -26,8 +25,27 @@
     "section_interactions": "Interaksjoner",
     "helper": {
       "sensors": "Dra for å endre rekkefølgen. Temperatur og fuktighet kommer først, med mindre du også legger dem til her: da får de den plassen.",
-      "entities": "Opptil fire knapper, ovenfra og ned. Dra for å endre rekkefølgen.",
-      "alerts": "Opptil seks ikoner rundt romikonet, fra venstre mot høyre. Dra for å endre rekkefølgen."
-    }
+      "entities": "Opptil fire knapper, ovenfra og ned. Dra for å endre rekkefølgen. Åpne en knapp nedenfor for å velge navn, ikon, farge og handlinger.",
+      "alerts": "Opptil seks ikoner rundt romikonet, fra venstre mot høyre. Dra for å endre rekkefølgen. Åpne et varsel nedenfor for å velge alvorlighet, navn, ikon og handling."
+    },
+    "button_title": "Knapp {n}: {name}",
+    "button_name": "Navn",
+    "button_icon": "Ikon",
+    "button_color": "Farge når på",
+    "button_tap_action": "Trykkhandling",
+    "button_hold_action": "Holdhandling",
+    "button_double_tap_action": "Dobbelttrykkhandling",
+    "alert_title": "Varsel {n}: {name}",
+    "alert_severity": "Alvorlighet når på",
+    "alert_name": "Navn",
+    "alert_icon": "Ikon",
+    "alert_tap_action": "Trykkhandling",
+    "severity_auto": "Automatisk: feil for lekkasje, røyk og gass, ellers romfargen",
+    "severity_error": "Feil: rød, pulserende",
+    "severity_warning": "Advarsel: oransje",
+    "severity_info": "Informasjon: blå",
+    "auto_devices": "Legg til enheter fra området",
+    "auto_sensors": "Legg til temperatur- og fuktighetssensorer fra området",
+    "auto_alerts": "Legg til varsler fra området"
   }
 }

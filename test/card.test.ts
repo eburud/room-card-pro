@@ -126,6 +126,16 @@ describe('room-card-pro', () => {
     expect($$(card, '.sensors .sensor')).toHaveLength(5);
   });
 
+  it('uses a button color when one is set', async () => {
+    const card = await mount({
+      name: 'Den',
+      entities: [{ entity: 'light.ceiling', color: 'purple' }, 'light.lamp'],
+    });
+    const [custom, plain] = $$(card, '.button');
+    expect(custom.getAttribute('style')).toContain('--rcp-button-on:var(--purple-color)');
+    expect(plain.getAttribute('style')).toContain('--state-light-active-color');
+  });
+
   it('dims unavailable alerts and only colors active danger alerts', async () => {
     const hass = makeHass();
     hass.states['binary_sensor.smoke'] = {
@@ -146,7 +156,7 @@ describe('room-card-pro', () => {
       hass,
     );
     const [smoke, window, gone] = $$(card, '.alert');
-    expect(smoke.classList.contains('danger')).toBe(false);
+    expect(smoke.classList.contains('error')).toBe(false);
     expect(window.classList.contains('unavailable')).toBe(true);
     expect(window.getAttribute('aria-label')).toBe('Window: Unavailable');
     expect(gone.getAttribute('aria-label')).toBe('binary_sensor.gone: Unavailable');
@@ -168,20 +178,34 @@ describe('room-card-pro', () => {
     expect(new Set(badges.map((b) => b.style.left)).size).toBe(6);
   });
 
-  it('shows danger alerts in the alert color', async () => {
+  it('shows active alerts in their severity color, errors by default for leaks', async () => {
     const hass = makeHass();
-    hass.states['binary_sensor.leak'] = {
-      ...hass.states['binary_sensor.window'],
-      entity_id: 'binary_sensor.leak',
-      attributes: { device_class: 'moisture' },
-    };
+    for (const id of ['leak', 'door', 'light', 'quiet']) {
+      hass.states[`binary_sensor.${id}`] = {
+        ...hass.states['binary_sensor.window'],
+        entity_id: `binary_sensor.${id}`,
+        state: id === 'quiet' ? 'off' : 'on',
+        attributes: { device_class: id === 'leak' ? 'moisture' : 'door' },
+      };
+    }
     const card = await mount(
-      { name: 'Den', alerts: ['binary_sensor.window', 'binary_sensor.leak'] },
+      {
+        name: 'Den',
+        alerts: [
+          'binary_sensor.window',
+          'binary_sensor.leak',
+          { entity: 'binary_sensor.door', severity: 'warning' },
+          { entity: 'binary_sensor.light', severity: 'info' },
+          { entity: 'binary_sensor.quiet', severity: 'error' },
+        ],
+      },
       hass,
     );
-    const [window, leak] = $$(card, '.alert');
-    expect(window.classList.contains('danger')).toBe(false);
-    expect(leak.classList.contains('danger')).toBe(true);
+    const levels = $$(card, '.alert').map((a) =>
+      ['error', 'warning', 'info'].filter((c) => a.classList.contains(c)).join(),
+    );
+    // Window: no severity (room color). Quiet: an error, but off, so dimmed.
+    expect(levels).toEqual(['', 'error', 'warning', 'info', '']);
   });
 
   it('keeps button presses from triggering the card action', async () => {

@@ -2,15 +2,18 @@ import {
   ALERT_DEVICE_CLASSES,
   ALERT_RING,
   AUTO_ENTITY_DOMAINS,
+  DANGER_DEVICE_CLASSES,
   MAX_ALERTS,
   MAX_ENTITIES,
   MAX_SENSORS,
   NAMED_COLORS,
   OFF_STATES,
+  SEVERITIES,
   TOGGLE_DOMAINS,
   UNAVAILABLE_STATES,
 } from './const';
 import type {
+  AlertSeverity,
   EntityConfig,
   EntityConfigLike,
   HassEntity,
@@ -58,6 +61,12 @@ export function validateConfig(config: unknown): RoomCardConfig {
   validateEntityList(c.entities, 'entities');
   validateEntityList(c.sensors, 'sensors');
   validateEntityList(c.alerts, 'alerts');
+  c.alerts?.forEach((item, i) => {
+    const severity = typeof item === 'string' ? undefined : item.severity;
+    if (severity !== undefined && !SEVERITIES.includes(severity)) {
+      throw new ConfigError(`'alerts[${i}].severity' must be error, warning or info`);
+    }
+  });
   if ((c.entities?.length ?? 0) > MAX_ENTITIES) {
     throw new ConfigError(`'entities' can have at most ${MAX_ENTITIES} devices`);
   }
@@ -120,6 +129,18 @@ export function alertRingPositions(count: number): { x: number; y: number }[] {
   });
 }
 
+/**
+ * An alert's severity: the configured one, else 'error' for leaks, smoke,
+ * gas and other danger classes, else none (the room color).
+ */
+export function alertSeverity(
+  conf: EntityConfig,
+  stateObj: HassEntity | undefined,
+): AlertSeverity | undefined {
+  if (conf.severity) return conf.severity;
+  return DANGER_DEVICE_CLASSES.includes(deviceClass(stateObj) ?? '') ? 'error' : undefined;
+}
+
 /** Entity ids assigned to an area directly or through their device. */
 export function areaEntityIds(hass: HomeAssistant, areaId: string): string[] {
   const entities = hass.entities ?? {};
@@ -169,15 +190,26 @@ export function entityName(hass: HomeAssistant, conf: EntityConfig): string {
   return stateObj?.attributes.friendly_name ?? conf.entity;
 }
 
+export const AUTO_KEYS = ['auto_devices', 'auto_sensors', 'auto_alerts'] as const;
+export type AutoKey = (typeof AUTO_KEYS)[number];
+
+/**
+ * Whether the card adds devices, sensors or alerts from the area. Each has
+ * its own setting; older configs set all three with `auto_entities`.
+ */
+export function autoEnabled(config: RoomCardConfig, key: AutoKey): boolean {
+  return config[key] ?? config.auto_entities ?? true;
+}
+
 /** Resolves config + area registry data into everything the card renders. */
 export function resolveRoom(hass: HomeAssistant, config: RoomCardConfig): ResolvedRoom {
   const area = config.area ? hass.areas?.[config.area] : undefined;
   const areaIds = config.area ? areaEntityIds(hass, config.area) : [];
-  const auto = config.auto_entities ?? true;
+  const autoSensors = autoEnabled(config, 'auto_sensors');
 
   const entities = config.entities
     ? config.entities.map(normalizeEntity)
-    : auto
+    : autoEnabled(config, 'auto_devices')
       ? areaIds
           .filter((id) => AUTO_ENTITY_DOMAINS.includes(computeDomain(id)))
           .slice(0, MAX_ENTITIES)
@@ -186,7 +218,7 @@ export function resolveRoom(hass: HomeAssistant, config: RoomCardConfig): Resolv
 
   const alerts = config.alerts
     ? config.alerts.map(normalizeEntity)
-    : auto
+    : autoEnabled(config, 'auto_alerts')
       ? areaIds
           .filter(
             (id) =>
@@ -201,8 +233,10 @@ export function resolveRoom(hass: HomeAssistant, config: RoomCardConfig): Resolv
     name: config.name ?? area?.name ?? config.area ?? '',
     icon: config.icon ?? area?.icon ?? 'mdi:home',
     temperature:
-      config.temperature_sensor ?? (auto ? findSensor(hass, areaIds, 'temperature') : undefined),
-    humidity: config.humidity_sensor ?? (auto ? findSensor(hass, areaIds, 'humidity') : undefined),
+      config.temperature_sensor ??
+      (autoSensors ? findSensor(hass, areaIds, 'temperature') : undefined),
+    humidity:
+      config.humidity_sensor ?? (autoSensors ? findSensor(hass, areaIds, 'humidity') : undefined),
     sensors: (config.sensors ?? []).map(normalizeEntity),
     entities,
     alerts,
