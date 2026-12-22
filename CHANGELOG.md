@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.13] - 2026-12-22
+
 ### Added
 
 - Locks as alerts. A lock alert is on while it is not locked (unlocked, open,
