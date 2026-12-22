@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/room-card-pro';
 import { RoomCardPro } from '../src/room-card-pro';
 import type { HomeAssistant, RoomCardConfig } from '../src/types';
+import { alertRingPositions } from '../src/helpers';
 import { makeHass, withState } from './fixtures';
 
 async function mount(
@@ -36,15 +37,20 @@ describe('room-card-pro', () => {
     expect($(card, '.name')?.textContent).toBe('Living room');
     const sensors = $$(card, '.sensor').map((s) => s.textContent?.trim());
     expect(sensors).toEqual(['21.5 °C', '45 %']);
-    expect($$(card, '.secondary .sep')).toHaveLength(1);
+    expect($$(card, '.secondary .sensors')).toHaveLength(1);
     expect(($(card, '.bubble .room-icon') as unknown as { icon: string }).icon).toBe('mdi:sofa');
     expect($$(card, '.buttons .button')).toHaveLength(3);
     expect($$(card, '.button.on')).toHaveLength(2);
     expect($(card, '.button')?.getAttribute('style')).toContain(
       '--rcp-button-on:var(--state-light-active-color, var(--rcp-accent))',
     );
-    expect($$(card, '.bubble .status .alert')).toHaveLength(1);
-    expect($(card, '.alert')?.getAttribute('aria-label')).toBe('Alert: Window');
+    // Every alert shows: the open window highlighted, the quiet motion sensor dimmed.
+    const alerts = $$(card, '.bubble .status .alert');
+    expect(alerts.map((a) => a.getAttribute('aria-label'))).toEqual([
+      'Motion: off',
+      'Alert: Window',
+    ]);
+    expect(alerts.map((a) => a.classList.contains('active'))).toEqual([false, true]);
     expect($(card, 'ha-card')?.classList.contains('active')).toBe(true);
   });
 
@@ -103,34 +109,62 @@ describe('room-card-pro', () => {
     expect($(card, '.sensor')?.textContent).toBe('612 ppm');
   });
 
-  it('shows up to four sensors on two lines', async () => {
+  it('flows up to five sensors in one block', async () => {
     const hass = makeHass();
     hass.states['sensor.lux'] = { ...hass.states['sensor.co2'], entity_id: 'sensor.lux' };
+    hass.states['sensor.noise'] = { ...hass.states['sensor.co2'], entity_id: 'sensor.noise' };
     const card = await mount(
       {
         name: 'Den',
         temperature_sensor: 'sensor.temp',
         humidity_sensor: 'sensor.hum',
-        sensors: ['sensor.co2', 'sensor.lux'],
+        sensors: ['sensor.co2', 'sensor.lux', 'sensor.noise'],
       },
       hass,
     );
-    const lines = $$(card, '.sensor-line');
-    expect(lines).toHaveLength(2);
-    expect(lines.map((l) => l.querySelectorAll('.sensor').length)).toEqual([2, 2]);
-    expect(lines.map((l) => l.querySelectorAll('.sep').length)).toEqual([1, 1]);
+    expect($$(card, '.sensors')).toHaveLength(1);
+    expect($$(card, '.sensors .sensor')).toHaveLength(5);
   });
 
-  it('places active alerts on the ring, at most six', async () => {
+  it('dims unavailable alerts and only colors active danger alerts', async () => {
     const hass = makeHass();
-    const ids = Array.from({ length: 8 }, (_, i) => `binary_sensor.door_${i}`);
+    hass.states['binary_sensor.smoke'] = {
+      ...hass.states['binary_sensor.window'],
+      entity_id: 'binary_sensor.smoke',
+      state: 'off',
+      attributes: { friendly_name: 'Smoke', device_class: 'smoke' },
+    };
+    hass.states['binary_sensor.window'] = {
+      ...hass.states['binary_sensor.window'],
+      state: 'unavailable',
+    };
+    const card = await mount(
+      {
+        name: 'Den',
+        alerts: ['binary_sensor.smoke', 'binary_sensor.window', 'binary_sensor.gone'],
+      },
+      hass,
+    );
+    const [smoke, window, gone] = $$(card, '.alert');
+    expect(smoke.classList.contains('danger')).toBe(false);
+    expect(window.classList.contains('unavailable')).toBe(true);
+    expect(window.getAttribute('aria-label')).toBe('Window: Unavailable');
+    expect(gone.getAttribute('aria-label')).toBe('binary_sensor.gone: Unavailable');
+  });
+
+  it('places alerts on the ring in list order, from the left', async () => {
+    const hass = makeHass();
+    const ids = Array.from({ length: 5 }, (_, i) => `binary_sensor.door_${i}`);
     ids.forEach(
       (id) => (hass.states[id] = { ...hass.states['binary_sensor.window'], entity_id: id }),
     );
-    const card = await mount({ name: 'Den', alerts: [...ids, 'binary_sensor.motion'] }, hass);
+    const card = await mount({ name: 'Den', alerts: ['binary_sensor.motion', ...ids] }, hass);
     const badges = $$(card, '.status .alert');
     expect(badges).toHaveLength(6);
-    expect(badges[0].style.left).toMatch(/%$/);
+    expect(badges[0].getAttribute('aria-label')).toBe('Motion: off');
+    expect(badges.map((b) => [parseFloat(b.style.left), parseFloat(b.style.top)])).toEqual(
+      alertRingPositions(6).map((p) => [p.x, p.y]),
+    );
     expect(new Set(badges.map((b) => b.style.left)).size).toBe(6);
   });
 

@@ -50,6 +50,18 @@ describe('editor data mapping', () => {
     });
   });
 
+  it('makes every entity list reorderable', () => {
+    const fields = buildSchema().flatMap(
+      (s) => (s.schema as { name: string; selector: { entity?: { reorder?: boolean } } }[]) ?? [s],
+    );
+    for (const name of ['sensors', 'entities', 'alerts']) {
+      const field = fields.find((f) => (f as { name: string }).name === name) as {
+        selector: { entity: { reorder?: boolean } };
+      };
+      expect(field.selector.entity.reorder).toBe(true);
+    }
+  });
+
   it('builds a localized schema', () => {
     const schema = buildSchema(makeHass({ locale: { language: 'nb' } }));
     expect(schema.map((s) => s.title).filter(Boolean)).toEqual([
@@ -75,6 +87,10 @@ describe('room-card-pro-editor', () => {
     };
     expect(form.data.area).toBe('living_room');
     expect(form.computeLabel({ name: 'temperature_sensor' })).toBe('Temperature sensor');
+    const helper = (form as unknown as { computeHelper: (s: { name: string }) => unknown })
+      .computeHelper;
+    expect(helper({ name: 'alerts' })).toContain('left to right');
+    expect(helper({ name: 'name' })).toBeUndefined();
 
     const listener = vi.fn();
     editor.addEventListener('config-changed', listener);

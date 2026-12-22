@@ -69,8 +69,8 @@ const t = (id: string, v: string) =>
   s(id, v, { device_class: 'temperature', unit_of_measurement: '°C' });
 const h = (id: string, v: string) =>
   s(id, v, { device_class: 'humidity', unit_of_measurement: '%' });
-const bs = (id: string, cls: string, icon: string, name: string) =>
-  s(id, 'on', { device_class: cls, icon, friendly_name: name });
+const bs = (id: string, cls: string, icon: string, name: string, state = 'on') =>
+  s(id, state, { device_class: cls, icon, friendly_name: name });
 
 let hass: HomeAssistant = {
   locale: { language: 'en' },
@@ -89,7 +89,8 @@ let hass: HomeAssistant = {
       s('switch.towel_rail', 'on', { friendly_name: 'Towel rail', icon: 'mdi:heating-coil' }),
       s('fan.bathroom_extractor', 'off', { friendly_name: 'Extractor fan', icon: 'mdi:fan' }),
       bs('binary_sensor.bathroom_presence', 'occupancy', 'mdi:account', 'Presence'),
-      bs('binary_sensor.washer_leak', 'moisture', 'mdi:water-alert', 'Leak under washer'),
+      bs('binary_sensor.washer_leak', 'moisture', 'mdi:water', 'Leak under washer', 'off'),
+      bs('binary_sensor.bathroom_window', 'window', 'mdi:window-closed-variant', 'Window', 'off'),
 
       t('sensor.living_room_temperature', '21.2'),
       h('sensor.living_room_humidity', '41'),
@@ -104,16 +105,18 @@ let hass: HomeAssistant = {
       }),
       s('sensor.living_room_co2', '540', { friendly_name: 'CO₂', unit_of_measurement: 'ppm' }),
       s('sensor.living_room_lux', '230', { friendly_name: 'Light', unit_of_measurement: 'lx' }),
+      s('sensor.living_room_noise', '38', { friendly_name: 'Noise', unit_of_measurement: 'dB' }),
+      s('sensor.living_room_pm25', '6', { friendly_name: 'PM2.5', unit_of_measurement: 'µg/m³' }),
       s('light.living_room_ceiling', 'off', {
         friendly_name: 'Ceiling',
         icon: 'mdi:ceiling-light',
       }),
-      bs('binary_sensor.terrace_door', 'door', 'mdi:door-sliding-open', 'Terrace door'),
+      bs('binary_sensor.terrace_door', 'door', 'mdi:door-sliding', 'Terrace door', 'off'),
       bs('binary_sensor.living_room_window', 'window', 'mdi:window-open-variant', 'Window'),
       bs('binary_sensor.living_room_motion', 'motion', 'mdi:walk', 'Motion'),
       bs('binary_sensor.sofa_presence', 'presence', 'mdi:account', 'Sofa'),
-      bs('binary_sensor.tv_vibration', 'vibration', 'mdi:vibrate', 'TV stand'),
-      bs('binary_sensor.living_room_smoke', 'smoke', 'mdi:smoke-detector-alert', 'Smoke'),
+      bs('binary_sensor.tv_vibration', 'vibration', 'mdi:vibrate', 'TV stand', 'off'),
+      bs('binary_sensor.living_room_smoke', 'smoke', 'mdi:smoke-detector', 'Smoke', 'off'),
 
       t('sensor.kitchen_temperature', '20.1'),
       h('sensor.kitchen_humidity', '47'),
@@ -126,8 +129,10 @@ let hass: HomeAssistant = {
         friendly_name: 'Dishwasher',
         icon: 'mdi:dishwasher',
       }),
-      bs('binary_sensor.kitchen_window', 'window', 'mdi:window-open', 'Kitchen window'),
+      bs('binary_sensor.kitchen_window', 'window', 'mdi:window-closed', 'Kitchen window', 'off'),
       bs('binary_sensor.kitchen_motion', 'motion', 'mdi:walk', 'Motion'),
+      bs('binary_sensor.sink_leak', 'moisture', 'mdi:water-alert', 'Leak under sink'),
+      bs('binary_sensor.kitchen_smoke', 'smoke', 'mdi:smoke-detector', 'Smoke', 'off'),
     ].map((e) => [e.entity_id, e]),
   ),
 };
@@ -140,7 +145,11 @@ const configs: RoomCardConfig[] = [
     temperature_sensor: 'sensor.bathroom_temperature',
     humidity_sensor: 'sensor.bathroom_humidity',
     entities: ['light.bathroom_mirror', 'switch.towel_rail', 'fan.bathroom_extractor'],
-    alerts: ['binary_sensor.bathroom_presence', 'binary_sensor.washer_leak'],
+    alerts: [
+      'binary_sensor.bathroom_presence',
+      'binary_sensor.bathroom_window',
+      'binary_sensor.washer_leak',
+    ],
   },
   {
     type: 'custom:room-card-pro',
@@ -148,7 +157,12 @@ const configs: RoomCardConfig[] = [
     color: 'amber',
     temperature_sensor: 'sensor.living_room_temperature',
     humidity_sensor: 'sensor.living_room_humidity',
-    sensors: ['sensor.living_room_co2', 'sensor.living_room_lux'],
+    sensors: [
+      'sensor.living_room_co2',
+      'sensor.living_room_lux',
+      'sensor.living_room_noise',
+      'sensor.living_room_pm25',
+    ],
     entities: [
       'light.living_room_ceiling',
       'light.reading_lamp',
@@ -171,7 +185,12 @@ const configs: RoomCardConfig[] = [
     temperature_sensor: 'sensor.kitchen_temperature',
     humidity_sensor: 'sensor.kitchen_humidity',
     entities: ['light.kitchen_counter', 'switch.coffee_machine', 'switch.dishwasher'],
-    alerts: ['binary_sensor.kitchen_window', 'binary_sensor.kitchen_motion'],
+    alerts: [
+      'binary_sensor.kitchen_motion',
+      'binary_sensor.kitchen_window',
+      'binary_sensor.sink_leak',
+      'binary_sensor.kitchen_smoke',
+    ],
   },
 ];
 

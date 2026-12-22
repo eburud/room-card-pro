@@ -7,7 +7,6 @@ import { CARD_TAG, CARD_VERSION, DANGER_DEVICE_CLASSES, EDITOR_TAG } from './con
 import './editor';
 import {
   alertRingPositions,
-  chunk,
   computeDomain,
   deviceClass,
   entityName,
@@ -177,32 +176,35 @@ export class RoomCardPro extends LitElement {
     `;
   }
 
-  /** Up to four sensors, two per line: "21.5 °C | 45 %" / "612 ppm | 230 lx". */
-  private _renderSensors(room: ResolvedRoom): TemplateResult[] {
+  /**
+   * Up to five sensors that flow like text: as many as fit on the first line,
+   * the rest on the second ("21.5 °C | 45 % | 612 ppm" / "230 lx | 18 dB").
+   * Each sensor carries its own separator; the one that starts a line is
+   * clipped by the styles.
+   */
+  private _renderSensors(room: ResolvedRoom): TemplateResult {
     const hass = this.hass!;
-    return chunk(visibleSensorIds(hass, room), 2).map(
-      (line) =>
-        html`<div class="sensor-line">
-          ${line.map((id, i) => {
-            const stateObj = hass.states[id];
-            const unavailable = isUnavailable(stateObj);
-            const name = entityName(hass, { entity: id });
-            return html`${i ? html`<span class="sep">|</span>` : nothing}<span
-                class=${classMap({ sensor: true, unavailable })}
-                title=${unavailable ? `${name}: ${localize(hass, 'card.unavailable')}` : name}
-                >${unavailable ? '—' : formatState(hass, stateObj)}</span
-              >`;
-          })}
-        </div>`,
-    );
+    return html`<div class="sensors">
+      ${visibleSensorIds(hass, room).map((id) => {
+        const stateObj = hass.states[id];
+        const unavailable = isUnavailable(stateObj);
+        const name = entityName(hass, { entity: id });
+        return html`<span
+          class=${classMap({ sensor: true, unavailable })}
+          title=${unavailable ? `${name}: ${localize(hass, 'card.unavailable')}` : name}
+          >${unavailable ? '—' : formatState(hass, stateObj)}</span
+        >`;
+      })}
+    </div>`;
   }
 
-  /** Active alerts as badges on a ring around the room icon, at most six. */
+  /**
+   * All alerts as badges on a ring around the room icon, in list order from
+   * the left, at most six. Active ones are highlighted, the rest dimmed.
+   */
   private _renderAlerts(room: ResolvedRoom): TemplateResult[] {
-    const hass = this.hass!;
-    const active = room.alerts.filter((a) => hass.states[a.entity]?.state === 'on');
-    const positions = alertRingPositions(active.length);
-    return positions.map((pos, i) => this._renderAlert(active[i], pos));
+    const positions = alertRingPositions(room.alerts.length);
+    return positions.map((pos, i) => this._renderAlert(room.alerts[i], pos));
   }
 
   private _renderAlert(conf: EntityConfig, pos: { x: number; y: number }): TemplateResult {
@@ -213,10 +215,15 @@ export class RoomCardPro extends LitElement {
       tap_action: conf.tap_action ?? { action: 'more-info' },
     };
     const g = this._gesture(`alert:${conf.entity}`, target);
-    const label = `${localize(hass, 'card.alert')}: ${entityName(hass, conf)}`;
-    const danger = DANGER_DEVICE_CLASSES.includes(deviceClass(stateObj) ?? '');
+    const name = entityName(hass, conf);
+    const active = stateObj?.state === 'on';
+    const unavailable = isUnavailable(stateObj);
+    const label = active
+      ? `${localize(hass, 'card.alert')}: ${name}`
+      : `${name}: ${unavailable ? localize(hass, 'card.unavailable') : formatState(hass, stateObj!)}`;
+    const danger = active && DANGER_DEVICE_CLASSES.includes(deviceClass(stateObj) ?? '');
     return html`<button
-      class=${classMap({ alert: true, danger })}
+      class=${classMap({ alert: true, active, danger, unavailable })}
       style=${styleMap({ left: `${pos.x}%`, top: `${pos.y}%` })}
       title=${label}
       aria-label=${label}

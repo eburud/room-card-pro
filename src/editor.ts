@@ -38,7 +38,10 @@ export function buildSchema(hass?: HomeAssistant): Schema[] {
           name: 'humidity_sensor',
           selector: { entity: { filter: { domain: 'sensor', device_class: 'humidity' } } },
         },
-        { name: 'sensors', selector: { entity: { multiple: true, filter: { domain: 'sensor' } } } },
+        {
+          name: 'sensors',
+          selector: { entity: { multiple: true, reorder: true, filter: { domain: 'sensor' } } },
+        },
       ],
     },
     {
@@ -49,10 +52,12 @@ export function buildSchema(hass?: HomeAssistant): Schema[] {
       icon: 'mdi:lightbulb-group',
       schema: [
         { name: 'auto_entities', selector: { boolean: {} } },
-        { name: 'entities', selector: { entity: { multiple: true } } },
+        { name: 'entities', selector: { entity: { multiple: true, reorder: true } } },
         {
           name: 'alerts',
-          selector: { entity: { multiple: true, filter: { domain: 'binary_sensor' } } },
+          selector: {
+            entity: { multiple: true, reorder: true, filter: { domain: 'binary_sensor' } },
+          },
         },
       ],
     },
@@ -140,6 +145,7 @@ export class RoomCardProEditor extends LitElement {
         .data=${toFormData(this._config)}
         .schema=${buildSchema(this.hass)}
         .computeLabel=${this._computeLabel}
+        .computeHelper=${this._computeHelper}
         @value-changed=${this._valueChanged}
       ></ha-form>
     `;
@@ -147,6 +153,12 @@ export class RoomCardProEditor extends LitElement {
 
   private _computeLabel = (schema: { name: string }): string =>
     localize(this.hass, `editor.${schema.name}`);
+
+  private _computeHelper = (schema: { name: string }): string | undefined => {
+    const key = `editor.helper.${schema.name}`;
+    const text = localize(this.hass, key);
+    return text === key ? undefined : text;
+  };
 
   private _valueChanged(ev: CustomEvent<{ value: Record<string, unknown> }>): void {
     ev.stopPropagation();

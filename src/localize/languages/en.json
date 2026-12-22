@@ -23,6 +23,11 @@
     "section_sensors": "Sensors",
     "section_entities": "Devices and alerts",
     "section_appearance": "Appearance",
-    "section_interactions": "Interactions"
+    "section_interactions": "Interactions",
+    "helper": {
+      "sensors": "Drag to change the order. Temperature and humidity come first, unless you add them here too: then they take that place.",
+      "entities": "Up to four buttons, from top to bottom. Drag to change the order.",
+      "alerts": "Up to six icons around the room icon, from left to right. Drag to change the order."
+    }
   }
 }

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   alertRingPositions,
   areaEntityIds,
-  chunk,
   computeDomain,
   entityIdList,
   entityName,
@@ -230,7 +229,7 @@ describe('editor list merging', () => {
 });
 
 describe('layout limits', () => {
-  it('rejects more than four devices or four sensors', () => {
+  it('rejects more than four devices, six alerts or six sensors', () => {
     expect(() =>
       validateConfig({
         type: 'x',
@@ -243,15 +242,25 @@ describe('layout limits', () => {
         name: 'A',
         temperature_sensor: 'sensor.t',
         humidity_sensor: 'sensor.h',
-        sensors: ['sensor.a', 'sensor.b', 'sensor.c'],
+        sensors: ['sensor.a', 'sensor.b', 'sensor.c', 'sensor.d', 'sensor.e'],
       }),
-    ).toThrow('At most 4 sensors');
+    ).toThrow('At most 6 sensors');
+    expect(() =>
+      validateConfig({
+        type: 'x',
+        name: 'A',
+        alerts: Array.from({ length: 7 }, (_, i) => `binary_sensor.a${i}`),
+      }),
+    ).toThrow("'alerts' can have at most 6 sensors");
+    // Temperature and humidity listed in 'sensors' as well count once.
     expect(() =>
       validateConfig({
         type: 'x',
         name: 'A',
         temperature_sensor: 'sensor.t',
-        sensors: ['sensor.a', 'sensor.b', 'sensor.c'],
+        humidity_sensor: 'sensor.h',
+        sensors: ['sensor.a', 'sensor.t', 'sensor.b', 'sensor.c', 'sensor.h', 'sensor.d'],
+        alerts: Array.from({ length: 6 }, (_, i) => `binary_sensor.a${i}`),
       }),
     ).not.toThrow();
   });
@@ -268,24 +277,50 @@ describe('layout limits', () => {
     expect(resolveRoom(hass, { type: 'x', area: 'living_room' }).entities).toHaveLength(4);
   });
 
-  it('shows at most four existing sensors, temperature and humidity first', () => {
+  it('shows at most six existing sensors, temperature and humidity first', () => {
     const hass = makeHass();
     const room = resolveRoom(hass, {
       type: 'x',
       area: 'living_room',
-      sensors: ['sensor.gone', 'sensor.co2', 'sensor.battery', 'light.lamp'],
+      sensors: [
+        'sensor.gone',
+        'sensor.co2',
+        'sensor.battery',
+        'light.lamp',
+        'switch.fan',
+        'light.ceiling',
+      ],
     });
     expect(visibleSensorIds(hass, room)).toEqual([
       'sensor.temp',
       'sensor.hum',
       'sensor.co2',
       'sensor.battery',
+      'light.lamp',
+      'switch.fan',
     ]);
   });
 
-  it('splits into lines', () => {
-    expect(chunk([1, 2, 3], 2)).toEqual([[1, 2], [3]]);
-    expect(chunk([], 2)).toEqual([]);
+  it('puts temperature and humidity where they are listed in sensors', () => {
+    const hass = makeHass();
+    const room = resolveRoom(hass, {
+      type: 'x',
+      area: 'living_room',
+      sensors: ['sensor.co2', 'sensor.hum', 'sensor.temp'],
+    });
+    expect(visibleSensorIds(hass, room)).toEqual(['sensor.co2', 'sensor.hum', 'sensor.temp']);
+    const humFirst = resolveRoom(hass, { type: 'x', area: 'living_room', sensors: ['sensor.hum'] });
+    expect(visibleSensorIds(hass, humFirst)).toEqual(['sensor.temp', 'sensor.hum']);
+  });
+
+  it('adds at most six alerts from an area', () => {
+    const hass = makeHass();
+    for (let i = 0; i < 6; i++) {
+      const id = `binary_sensor.door_${i}`;
+      hass.states[id] = entity(id, 'off', { device_class: 'door' });
+      hass.entities![id] = { entity_id: id, area_id: 'living_room' };
+    }
+    expect(resolveRoom(hass, { type: 'x', area: 'living_room' }).alerts).toHaveLength(6);
   });
 });
 
@@ -317,9 +352,12 @@ describe('alertRingPositions', () => {
     }
   });
 
-  it('centers a single badge on the arc', () => {
+  it('fills the slots from the left', () => {
+    const angle = (p: { x: number; y: number }) => (Math.atan2(50 - p.y, p.x - 50) * 180) / Math.PI;
     const [one] = alertRingPositions(1);
-    const angle = (Math.atan2(50 - one.y, one.x - 50) * 180) / Math.PI;
-    expect(angle).toBeCloseTo(48, 0);
+    expect(angle(one)).toBeCloseTo(113, 0);
+    const two = alertRingPositions(2);
+    expect(two).toEqual(alertRingPositions(6).slice(0, 2));
+    expect(two[1].x).toBeGreaterThan(two[0].x);
   });
 });

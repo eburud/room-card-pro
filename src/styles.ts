@@ -71,17 +71,31 @@ export const cardStyles = css`
     font-weight: var(--ha-font-weight-medium, 500);
     line-height: 1.4;
     color: var(--secondary-text-color);
+    --rcp-sep-width: 9px;
+    /* Two lines at most. The separator that starts a line sits in the
+       negative margin of .sensors and is clipped here. */
+    max-height: 2.8em;
+    overflow: hidden;
   }
 
-  /* Up to two lines, two sensors each. */
-  .sensor-line {
+  .sensors {
+    display: flex;
+    flex-wrap: wrap;
+    margin-left: calc(-1 * var(--rcp-sep-width));
+  }
+
+  .sensor {
+    max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .sep {
-    margin: 0 3px;
+  .sensor::before {
+    content: '|';
+    display: inline-block;
+    width: var(--rcp-sep-width);
+    text-align: center;
     opacity: 0.6;
   }
 
@@ -156,22 +170,45 @@ export const cardStyles = css`
     height: max(20px, 15cqh);
     border-radius: 50%;
     pointer-events: auto;
-    color: color-mix(in srgb, var(--rcp-accent) 82%, var(--primary-text-color, #fff));
+    /* Inactive: dimmed. */
+    color: color-mix(in srgb, var(--rcp-accent) 45%, var(--secondary-text-color, #9e9e9e));
     background: color-mix(
       in srgb,
-      var(--rcp-accent) 22%,
+      var(--rcp-accent) 10%,
       var(--ha-card-background, var(--card-background-color, #1c1c1c))
     );
+    opacity: var(--rcp-alert-dim-opacity, 0.55);
+    transition:
+      opacity 0.2s,
+      background 0.2s,
+      color 0.2s;
     --mdc-icon-size: max(12px, 10cqh);
+  }
+
+  .alert.unavailable {
+    opacity: 0.3;
+  }
+
+  /* Active: full color, stronger fill and a thin ring. */
+  .alert.active {
+    opacity: 1;
+    color: color-mix(in srgb, var(--rcp-accent) 85%, var(--primary-text-color, #fff));
+    background: color-mix(
+      in srgb,
+      var(--rcp-accent) 40%,
+      var(--ha-card-background, var(--card-background-color, #1c1c1c))
+    );
+    box-shadow: 0 0 0 1.5px var(--rcp-accent);
   }
 
   .alert.danger {
     color: var(--rcp-alert);
     background: color-mix(
       in srgb,
-      var(--rcp-alert) 25%,
+      var(--rcp-alert) 35%,
       var(--ha-card-background, var(--card-background-color, #1c1c1c))
     );
+    box-shadow: 0 0 0 1.5px var(--rcp-alert);
   }
 
   /* Room for four buttons: each gets a quarter of the height, capped. */

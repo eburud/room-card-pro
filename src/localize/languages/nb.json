@@ -23,6 +23,11 @@
     "section_sensors": "Sensorer",
     "section_entities": "Enheter og varsler",
     "section_appearance": "Utseende",
-    "section_interactions": "Interaksjoner"
+    "section_interactions": "Interaksjoner",
+    "helper": {
+      "sensors": "Dra for å endre rekkefølgen. Temperatur og fuktighet kommer først, med mindre du også legger dem til her: da får de den plassen.",
+      "entities": "Opptil fire knapper, ovenfra og ned. Dra for å endre rekkefølgen.",
+      "alerts": "Opptil seks ikoner rundt romikonet, fra venstre mot høyre. Dra for å endre rekkefølgen."
+    }
   }
 }

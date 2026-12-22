@@ -4,6 +4,24 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.3] - 2026-12-22
+
+### Changed
+
+- Sensors flow like text: as many as fit go on the first line, the rest on the
+  second. A card can now have six sensors in all.
+- Alerts always show as icons: dimmed while off, highlighted with a ring while
+  on. They fill the ring from the left, in list order. Only active danger
+  alerts (leak, smoke, gas, problem) are red.
+- Sensors, buttons and alerts can be reordered by dragging in the visual
+  editor. A temperature or humidity sensor that is also listed in `sensors`
+  shows at that place.
+
+### Breaking
+
+- `alerts` can have at most six sensors, since all of them are now shown. A
+  longer list is a configuration error. From an area, the first six are used.
+
 ## [1.0.2] - 2026-12-22
 
 ### Changed

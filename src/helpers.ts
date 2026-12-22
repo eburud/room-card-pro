@@ -61,8 +61,14 @@ export function validateConfig(config: unknown): RoomCardConfig {
   if ((c.entities?.length ?? 0) > MAX_ENTITIES) {
     throw new ConfigError(`'entities' can have at most ${MAX_ENTITIES} devices`);
   }
-  const sensorCount =
-    (c.temperature_sensor ? 1 : 0) + (c.humidity_sensor ? 1 : 0) + (c.sensors?.length ?? 0);
+  if ((c.alerts?.length ?? 0) > MAX_ALERTS) {
+    throw new ConfigError(`'alerts' can have at most ${MAX_ALERTS} sensors`);
+  }
+  const sensorCount = orderedSensorIds(
+    c.temperature_sensor,
+    c.humidity_sensor,
+    entityIdList(c.sensors) ?? [],
+  ).length;
   if (sensorCount > MAX_SENSORS) {
     throw new ConfigError(
       `At most ${MAX_SENSORS} sensors: 'temperature_sensor', 'humidity_sensor' and 'sensors' together`,
@@ -72,33 +78,41 @@ export function validateConfig(config: unknown): RoomCardConfig {
 }
 
 /**
- * The sensors to show, in order (temperature, humidity, extra sensors),
- * skipping entities that do not exist, at most MAX_SENSORS.
+ * Sensor order: temperature and humidity first, then `sensors` in list order.
+ * A temperature or humidity sensor that is also in `sensors` takes that place
+ * instead, so the order can be set freely.
  */
-export function visibleSensorIds(hass: HomeAssistant, room: ResolvedRoom): string[] {
-  return [room.temperature, room.humidity, ...room.sensors.map((s) => s.entity)]
-    .filter((id): id is string => !!id && !!hass.states[id])
-    .slice(0, MAX_SENSORS);
+function orderedSensorIds(
+  temperature: string | undefined,
+  humidity: string | undefined,
+  sensors: string[],
+): string[] {
+  const first = [temperature, humidity].filter((id): id is string => !!id && !sensors.includes(id));
+  return [...new Set([...first, ...sensors])];
 }
 
-/** Splits items into lines of `perLine`, for the two-line sensor block. */
-export function chunk<T>(items: T[], perLine: number): T[][] {
-  const lines: T[][] = [];
-  for (let i = 0; i < items.length; i += perLine) lines.push(items.slice(i, i + perLine));
-  return lines;
+/** The sensors to show, in order, skipping entities that do not exist, at most MAX_SENSORS. */
+export function visibleSensorIds(hass: HomeAssistant, room: ResolvedRoom): string[] {
+  return orderedSensorIds(
+    room.temperature,
+    room.humidity,
+    room.sensors.map((s) => s.entity),
+  )
+    .filter((id) => !!hass.states[id])
+    .slice(0, MAX_SENSORS);
 }
 
 /**
  * Positions for `count` alert badges on a ring around the room icon, as
- * percentages of the circle. The ring shares the circle's center, and the
- * badges are spread over the part of it that the card does not clip, centered
- * on ALERT_RING.center and ALERT_RING.step degrees apart.
+ * percentages of the circle. The ring shares the circle's center. Its six
+ * slots cover the part of it that the card does not clip, and badges fill
+ * them from the left, ALERT_RING.step degrees apart.
  */
 export function alertRingPositions(count: number): { x: number; y: number }[] {
-  const { radius, center, step } = ALERT_RING;
+  const { radius, start, step } = ALERT_RING;
   const n = Math.min(count, MAX_ALERTS);
   return Array.from({ length: n }, (_, i) => {
-    const angle = ((center + ((n - 1) / 2 - i) * step) * Math.PI) / 180;
+    const angle = ((start - i * step) * Math.PI) / 180;
     return {
       x: Math.round((50 + radius * Math.cos(angle)) * 10) / 10,
       y: Math.round((50 - radius * Math.sin(angle)) * 10) / 10,
@@ -179,6 +193,7 @@ export function resolveRoom(hass: HomeAssistant, config: RoomCardConfig): Resolv
               computeDomain(id) === 'binary_sensor' &&
               ALERT_DEVICE_CLASSES.includes(deviceClass(hass.states[id]) ?? ''),
           )
+          .slice(0, MAX_ALERTS)
           .map((entity) => ({ entity }))
       : [];
 
