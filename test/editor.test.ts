@@ -159,6 +159,7 @@ describe('editor data mapping', () => {
       'error',
       'warning',
       'info',
+      'none',
     ]);
 
     const data = toFormData(config);

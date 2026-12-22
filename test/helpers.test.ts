@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   alertRingPositions,
+  stateColor,
   areaEntityIds,
   computeDomain,
   entityIdList,
@@ -42,7 +43,7 @@ describe('validateConfig', () => {
         name: 'A',
         alerts: ['binary_sensor.a', { entity: 'binary_sensor.b', severity: 'red' }],
       },
-      "'alerts[1].severity' must be error, warning or info",
+      "'alerts[1].severity' must be error, warning, info or none",
     ],
   ])('rejects %j', (config, message) => {
     expect(() => validateConfig(config)).toThrow(message);
@@ -339,6 +340,12 @@ describe('layout limits', () => {
       'light.lamp',
       'switch.fan',
     ]);
+  });
+
+  it('uses the generic active color for a none alert without a device class', () => {
+    expect(stateColor(undefined)).toBe(
+      'var(--state-binary_sensor-active-color, var(--rcp-accent))',
+    );
   });
 
   it('puts temperature and humidity where they are listed in sensors', () => {

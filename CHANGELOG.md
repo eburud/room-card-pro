@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.5] - 2026-12-22
+
+### Added
+
+- New alert severity `none`: while on, the alert uses Home Assistant's own
+  color for its kind of sensor (such as the smoke or door color in your
+  theme) instead of red, orange or blue, and does not pulse. A leak or smoke
+  sensor set to `none` is no longer shown as an error.
+
 ## [1.0.4] - 2026-12-22
 
 ### Added

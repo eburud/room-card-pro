@@ -15,6 +15,7 @@ import {
   isActive,
   isUnavailable,
   resolveColor,
+  stateColor,
   resolveRoom,
   trackedEntityIds,
   validateConfig,
@@ -223,8 +224,20 @@ export class RoomCardPro extends LitElement {
       : `${name}: ${unavailable ? localize(hass, 'card.unavailable') : formatState(hass, stateObj!)}`;
     const severity = active ? alertSeverity(conf, stateObj) : undefined;
     return html`<button
-      class=${classMap({ alert: true, active, unavailable, [severity ?? 'none']: !!severity })}
-      style=${styleMap({ left: `${pos.x}%`, top: `${pos.y}%` })}
+      class=${classMap({
+        alert: true,
+        active,
+        unavailable,
+        error: severity === 'error',
+        warning: severity === 'warning',
+        info: severity === 'info',
+        'state-color': severity === 'none',
+      })}
+      style=${styleMap({
+        left: `${pos.x}%`,
+        top: `${pos.y}%`,
+        '--rcp-state-color': severity === 'none' ? stateColor(stateObj) : undefined,
+      })}
       title=${label}
       aria-label=${label}
       @pointerdown=${stop}

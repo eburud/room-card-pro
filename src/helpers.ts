@@ -64,7 +64,7 @@ export function validateConfig(config: unknown): RoomCardConfig {
   c.alerts?.forEach((item, i) => {
     const severity = typeof item === 'string' ? undefined : item.severity;
     if (severity !== undefined && !SEVERITIES.includes(severity)) {
-      throw new ConfigError(`'alerts[${i}].severity' must be error, warning or info`);
+      throw new ConfigError(`'alerts[${i}].severity' must be error, warning, info or none`);
     }
   });
   if ((c.entities?.length ?? 0) > MAX_ENTITIES) {
@@ -131,7 +131,7 @@ export function alertRingPositions(count: number): { x: number; y: number }[] {
 
 /**
  * An alert's severity: the configured one, else 'error' for leaks, smoke,
- * gas and other danger classes, else none (the room color).
+ * gas and other danger classes, else undefined (the room color).
  */
 export function alertSeverity(
   conf: EntityConfig,
@@ -139,6 +139,13 @@ export function alertSeverity(
 ): AlertSeverity | undefined {
   if (conf.severity) return conf.severity;
   return DANGER_DEVICE_CLASSES.includes(deviceClass(stateObj) ?? '') ? 'error' : undefined;
+}
+
+/** Home Assistant's own "on" color for a binary sensor, by device class. */
+export function stateColor(stateObj: HassEntity | undefined): string {
+  const active = 'var(--state-binary_sensor-active-color, var(--rcp-accent))';
+  const cls = deviceClass(stateObj);
+  return cls ? `var(--state-binary_sensor-${cls}-on-color, ${active})` : active;
 }
 
 /** Entity ids assigned to an area directly or through their device. */

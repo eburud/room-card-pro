@@ -25,7 +25,8 @@ room's devices.
   motion and leaks, sit as icons on a ring around the room icon, filled from
   the left. They are dimmed while quiet and light up with a ring while on.
   Give each a severity: errors are red and pulse, warnings orange and
-  information blue. Leaks, smoke, gas and problems are errors by default.
+  information blue, or none for the icon's own color. Leaks, smoke, gas and
+  problems are errors by default.
 - **Up to six sensors.** Temperature, humidity and more readings, such as CO₂,
   light or noise level, flow under the room name: as many as fit on the first
   line, the rest on the second.
@@ -152,11 +153,12 @@ The `area` option needs the area ID, not its name. You can find it in the area's
 
 An alert can also set `severity`, which decides its color while it is on:
 
-| `severity` | While on        |
-| ---------- | --------------- |
-| `error`    | Red and pulsing |
-| `warning`  | Orange          |
-| `info`     | Blue            |
+| `severity` | While on                                                                                 |
+| ---------- | ---------------------------------------------------------------------------------------- |
+| `error`    | Red and pulsing                                                                          |
+| `warning`  | Orange                                                                                   |
+| `info`     | Blue                                                                                     |
+| `none`     | The icon's own Home Assistant state color, such as the smoke or door color in your theme |
 
 Without `severity`, leak, smoke, gas, carbon monoxide, problem and safety
 sensors are errors, and other alerts use the room color. The pulse stops if

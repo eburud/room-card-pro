@@ -61,14 +61,17 @@ export interface EntityConfig {
   icon?: string;
   /** Button color while on; defaults to the domain's state color. */
   color?: string;
-  /** Alert severity while on: red, orange or blue. Errors also pulse. */
+  /**
+   * Alert severity while on: red, orange or blue, or `none` for the icon's
+   * own state color. Errors also pulse.
+   */
   severity?: AlertSeverity;
   tap_action?: ActionConfig;
   hold_action?: ActionConfig;
   double_tap_action?: ActionConfig;
 }
 
-export type AlertSeverity = 'error' | 'warning' | 'info';
+export type AlertSeverity = 'error' | 'warning' | 'info' | 'none';
 
 export type EntityConfigLike = string | EntityConfig;
 

@@ -180,12 +180,14 @@ describe('room-card-pro', () => {
 
   it('shows active alerts in their severity color, errors by default for leaks', async () => {
     const hass = makeHass();
-    for (const id of ['leak', 'door', 'light', 'quiet']) {
+    for (const id of ['leak', 'door', 'light', 'quiet', 'smoke']) {
       hass.states[`binary_sensor.${id}`] = {
         ...hass.states['binary_sensor.window'],
         entity_id: `binary_sensor.${id}`,
         state: id === 'quiet' ? 'off' : 'on',
-        attributes: { device_class: id === 'leak' ? 'moisture' : 'door' },
+        attributes: {
+          device_class: id === 'leak' ? 'moisture' : id === 'smoke' ? 'smoke' : 'door',
+        },
       };
     }
     const card = await mount(
@@ -197,15 +199,22 @@ describe('room-card-pro', () => {
           { entity: 'binary_sensor.door', severity: 'warning' },
           { entity: 'binary_sensor.light', severity: 'info' },
           { entity: 'binary_sensor.quiet', severity: 'error' },
+          { entity: 'binary_sensor.smoke', severity: 'none' },
         ],
       },
       hass,
     );
-    const levels = $$(card, '.alert').map((a) =>
-      ['error', 'warning', 'info'].filter((c) => a.classList.contains(c)).join(),
+    const alerts = $$(card, '.alert');
+    const levels = alerts.map((a) =>
+      ['error', 'warning', 'info', 'state-color'].filter((c) => a.classList.contains(c)).join(),
     );
     // Window: no severity (room color). Quiet: an error, but off, so dimmed.
-    expect(levels).toEqual(['', 'error', 'warning', 'info', '']);
+    // Smoke with 'none': not an error, but Home Assistant's smoke color.
+    expect(levels).toEqual(['', 'error', 'warning', 'info', '', 'state-color']);
+    expect(alerts[5].getAttribute('style')).toContain(
+      '--rcp-state-color:var(--state-binary_sensor-smoke-on-color, var(--state-binary_sensor-active-color, var(--rcp-accent)))',
+    );
+    expect(alerts[0].getAttribute('style')).not.toContain('--rcp-state-color');
   });
 
   it('keeps button presses from triggering the card action', async () => {

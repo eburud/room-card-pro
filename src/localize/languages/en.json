@@ -46,6 +46,7 @@
     "severity_info": "Information: blue",
     "auto_devices": "Add devices from the area",
     "auto_sensors": "Add temperature and humidity sensors from the area",
-    "auto_alerts": "Add alerts from the area"
+    "auto_alerts": "Add alerts from the area",
+    "severity_none": "None: the icon's own color"
   }
 }

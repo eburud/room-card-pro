@@ -46,6 +46,7 @@
     "severity_info": "Informasjon: blå",
     "auto_devices": "Legg til enheter fra området",
     "auto_sensors": "Legg til temperatur- og fuktighetssensorer fra området",
-    "auto_alerts": "Legg til varsler fra området"
+    "auto_alerts": "Legg til varsler fra området",
+    "severity_none": "Ingen: ikonets egen farge"
   }
 }

@@ -34,7 +34,7 @@ export const ALERT_DEVICE_CLASSES = [
 ];
 
 /** Alert severities, from most to least severe. */
-export const SEVERITIES = ['error', 'warning', 'info'] as const;
+export const SEVERITIES = ['error', 'warning', 'info', 'none'] as const;
 
 /** Alert device classes that default to the 'error' severity. */
 export const DANGER_DEVICE_CLASSES = [

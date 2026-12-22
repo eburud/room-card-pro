@@ -203,7 +203,8 @@ export const cardStyles = css`
     box-shadow: 0 0 0 1.5px var(--rcp-accent);
   }
 
-  /* Severity colors while on: error red, warning orange, info blue. */
+  /* Severity colors while on: error red, warning orange, info blue, and
+     none in the icon's own Home Assistant state color. */
   .alert.error {
     --rcp-severity: var(--rcp-alert);
   }
@@ -216,9 +217,14 @@ export const cardStyles = css`
     --rcp-severity: var(--rcp-alert-info);
   }
 
+  .alert.state-color {
+    --rcp-severity: var(--rcp-state-color);
+  }
+
   .alert.error,
   .alert.warning,
-  .alert.info {
+  .alert.info,
+  .alert.state-color {
     color: var(--rcp-severity);
     background: color-mix(
       in srgb,

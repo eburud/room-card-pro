@@ -47,7 +47,7 @@ function alertSchema(hass: HomeAssistant | undefined, id: string, index: number)
         selector: {
           select: {
             mode: 'dropdown',
-            options: ['auto', 'error', 'warning', 'info'].map((value) => ({
+            options: ['auto', 'error', 'warning', 'info', 'none'].map((value) => ({
               value,
               label: t(`severity_${value}`),
             })),
