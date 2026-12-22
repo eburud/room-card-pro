@@ -66,8 +66,11 @@ export interface EntityConfig {
    * own state color. Errors also pulse.
    */
   severity?: AlertSeverity;
-  /** `always` (default), or `active` to show the alert or button only while it is on. */
-  show?: 'always' | 'active';
+  /**
+   * `always` (default), `active` to show the alert or button only while it is
+   * on, or `inactive` to show it only while it is off.
+   */
+  show?: 'always' | 'active' | 'inactive';
   tap_action?: ActionConfig;
   hold_action?: ActionConfig;
   double_tap_action?: ActionConfig;

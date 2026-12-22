@@ -195,7 +195,11 @@ describe('editor data mapping', () => {
     const show = (at(sections, 0).schema as Schema[]).find((f) => f.name === 'show') as {
       selector: { select: { options: { value: string }[] } };
     };
-    expect(show.selector.select.options.map((o) => o.value)).toEqual(['always', 'active']);
+    expect(show.selector.select.options.map((o) => o.value)).toEqual([
+      'always',
+      'active',
+      'inactive',
+    ]);
     expect(Object.keys(next).some((k) => k.startsWith(ALERT_PREFIX))).toBe(false);
   });
 

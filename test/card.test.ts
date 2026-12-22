@@ -231,6 +231,25 @@ describe('room-card-pro', () => {
     expect(labels()).toEqual(['Floor lamp: on', 'Ceiling: on']);
   });
 
+  it('shows buttons and alerts shown only while off until they turn on', async () => {
+    const card = await mount({
+      name: 'Den',
+      entities: ['light.ceiling', { entity: 'light.lamp', show: 'inactive' }],
+      alerts: ['binary_sensor.update', { entity: 'binary_sensor.motion', show: 'inactive' }],
+    });
+    const buttons = () => $$(card, '.button').map((b) => b.getAttribute('aria-label'));
+    const alerts = () => $$(card, '.alert').map((a) => a.getAttribute('aria-label'));
+    // The lamp and motion sensor are off, so they show, first and dimmed.
+    expect(buttons()).toEqual(['Floor lamp: off', 'Ceiling: on']);
+    expect(alerts()).toEqual(['Motion: off', 'Alert: Update']);
+    expect(at($$(card, '.alert'), 0).classList.contains('active')).toBe(false);
+
+    card.hass = withState(withState(card.hass!, 'light.lamp', 'on'), 'binary_sensor.motion', 'on');
+    await card.updateComplete;
+    expect(buttons()).toEqual(['Ceiling: on']);
+    expect(alerts()).toEqual(['Alert: Update']);
+  });
+
   it('uses a button color when one is set', async () => {
     const card = await mount({
       name: 'Den',

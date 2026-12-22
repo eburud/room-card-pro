@@ -26,8 +26,8 @@
     "section_interactions": "Interaktioner",
     "helper": {
       "sensors": "Dra för att ändra ordningen. Temperatur och fuktighet kommer först, om du inte också lägger till dem här: då får de den platsen.",
-      "entities": "Upp till fyra knappar, uppifrån och ned. Dra för att ändra ordningen. Knappar som bara visas när de är på kommer först, ovanför dem som alltid visas; blir de för många döljs de sista som alltid visas. Öppna en knapp nedan för att välja namn, ikon, färg, när den visas och åtgärder.",
-      "alerts": "Upp till sex ikoner runt rumsikonen, från vänster till höger. Dra för att ändra ordningen. Larm som bara visas när de är på kommer först, före dem som alltid visas; blir de för många döljs de sista som alltid visas. Öppna ett larm nedan för att välja allvarlighetsgrad, när det visas, namn, ikon och åtgärd."
+      "entities": "Upp till fyra knappar, uppifrån och ned. Dra för att ändra ordningen. Knappar som bara visas när de är på eller bara när de är av kommer först, ovanför dem som alltid visas; blir de för många döljs de sista som alltid visas. Öppna en knapp nedan för att välja namn, ikon, färg, när den visas och åtgärder.",
+      "alerts": "Upp till sex ikoner runt rumsikonen, från vänster till höger. Dra för att ändra ordningen. Larm som bara visas när de är på eller bara när de är av kommer först, före dem som alltid visas; blir de för många döljs de sista som alltid visas. Öppna ett larm nedan för att välja allvarlighetsgrad, när det visas, namn, ikon och åtgärd."
     },
     "button_title": "Knapp {n}: {name}",
     "button_name": "Namn",
@@ -52,6 +52,7 @@
     "alert_show": "Visa",
     "show_always": "Alltid (dämpad när av)",
     "show_active": "Bara när på",
+    "show_inactive": "Bara när av",
     "button_show": "Visa"
   },
   "error": {
@@ -60,7 +61,7 @@
     "invalid_entity": "'{key}' är inte ett giltigt entitets-ID",
     "not_a_list": "'{key}' måste vara en lista",
     "invalid_list_item": "'{key}[{i}]' är inte ett giltigt entitets-ID",
-    "invalid_show": "'{key}[{i}].show' måste vara always eller active",
+    "invalid_show": "'{key}[{i}].show' måste vara always, active eller inactive",
     "invalid_severity": "'alerts[{i}].severity' måste vara error, warning, info eller none"
   }
 }

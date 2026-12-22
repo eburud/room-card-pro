@@ -6,6 +6,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `show: inactive` shows an alert or button only while it is off. Like
+  `show: active`, it comes before those shown always while it is shown. The
+  editor's Show menu has the new choice "Only while off".
+
 ## [1.0.11] - 2026-12-22
 
 ### Changed

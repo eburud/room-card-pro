@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { fireEvent } from './actions';
-import { EDITOR_TAG } from './const';
+import { EDITOR_TAG, SHOW_OPTIONS } from './const';
 import {
   AUTO_KEYS,
   autoEnabled,
@@ -52,7 +52,7 @@ function showSchema(hass: HomeAssistant | undefined): Schema {
     selector: {
       select: {
         mode: 'dropdown',
-        options: ['always', 'active'].map((value) => ({
+        options: SHOW_OPTIONS.map((value) => ({
           value,
           label: localize(hass, `editor.show_${value}`),
         })),

@@ -50,11 +50,11 @@ describe('validateConfig', () => {
     ],
     [
       { type: 'x', name: 'A', alerts: [{ entity: 'binary_sensor.b', show: 'sometimes' }] },
-      "'alerts[0].show' must be always or active",
+      "'alerts[0].show' must be always, active or inactive",
     ],
     [
       { type: 'x', name: 'A', entities: [{ entity: 'light.a', show: 'never' }] },
-      "'entities[0].show' must be always or active",
+      "'entities[0].show' must be always, active or inactive",
     ],
   ])('rejects %j', (config, message) => {
     expect(() => validateConfig(config)).toThrow(message);
@@ -380,6 +380,33 @@ describe('layout limits', () => {
     expect(visibleButtons(hass, entities).map((e) => e.entity)).toEqual([
       'media_player.tv',
       'light.ceiling',
+    ]);
+  });
+
+  it('puts alerts and devices shown only while off first while they are off', () => {
+    const hass = makeHass();
+    // window is on, motion is off; ceiling is on, lamp is off, fan is unavailable.
+    const alerts = [
+      { entity: 'binary_sensor.update' },
+      { entity: 'binary_sensor.window', show: 'inactive' as const },
+      { entity: 'binary_sensor.motion', show: 'inactive' as const },
+    ];
+    expect(visibleAlerts(hass, alerts).map((a) => a.entity)).toEqual([
+      'binary_sensor.motion',
+      'binary_sensor.update',
+    ]);
+    const entities = [
+      'light.ceiling',
+      { entity: 'light.ceiling', show: 'inactive' as const },
+      { entity: 'light.lamp', show: 'active' as const },
+      { entity: 'switch.fan', show: 'inactive' as const },
+      { entity: 'light.lamp', show: 'inactive' as const },
+    ].map((e) => (typeof e === 'string' ? { entity: e } : e));
+    // Shown while off (fan, lamp) come first in list order, then the one shown always.
+    expect(visibleButtons(hass, entities).map((e) => [e.entity, e.show])).toEqual([
+      ['switch.fan', 'inactive'],
+      ['light.lamp', 'inactive'],
+      ['light.ceiling', undefined],
     ]);
   });
 

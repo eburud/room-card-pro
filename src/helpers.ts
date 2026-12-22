@@ -154,19 +154,21 @@ export function alertSeverity(
 }
 
 /**
- * Items to show, in order: those shown only while on come first, in list
- * order, while `isOn` says they are on, so what just happened is seen first;
- * then those shown always, in list order. At most `max`: when there are more,
- * the last ones shown always are left out.
+ * Items to show, in order: those shown only while on or only while off come
+ * first, in list order, while `isOn` says they are in that state, so what just
+ * happened is seen first; then those shown always, in list order. At most
+ * `max`: when there are more, the last ones shown always are left out.
  */
 function visibleItems(
   items: EntityConfig[],
   isOn: (item: EntityConfig) => boolean,
   max: number,
 ): EntityConfig[] {
-  const always = items.filter((item) => item.show !== 'active');
-  const whileOn = items.filter((item) => item.show === 'active' && isOn(item));
-  return [...whileOn, ...always].slice(0, max);
+  const always = items.filter((item) => item.show === undefined || item.show === 'always');
+  const shownNow = items.filter(
+    (item) => (item.show === 'active' && isOn(item)) || (item.show === 'inactive' && !isOn(item)),
+  );
+  return [...shownNow, ...always].slice(0, max);
 }
 
 /** The alerts on the ring, at most MAX_ALERTS. An alert is on while its state is 'on'. */

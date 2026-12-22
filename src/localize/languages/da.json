@@ -26,8 +26,8 @@
     "section_interactions": "Interaktioner",
     "helper": {
       "sensors": "Træk for at ændre rækkefølgen. Temperatur og fugtighed kommer først, medmindre du også tilføjer dem her: så får de den plads.",
-      "entities": "Op til fire knapper, oppefra og ned. Træk for at ændre rækkefølgen. Knapper, der kun vises, når de er tændt, kommer først, over dem, der altid vises; bliver der for mange, skjules de sidste, der altid vises. Åbn en knap nedenfor for at vælge navn, ikon, farve, hvornår den vises, og handlinger.",
-      "alerts": "Op til seks ikoner rundt om rumikonet, fra venstre mod højre. Træk for at ændre rækkefølgen. Alarmer, der kun vises, når de er tændt, kommer først, før dem, der altid vises; bliver der for mange, skjules de sidste, der altid vises. Åbn en alarm nedenfor for at vælge alvorlighed, hvornår den vises, navn, ikon og handling."
+      "entities": "Op til fire knapper, oppefra og ned. Træk for at ændre rækkefølgen. Knapper, der kun vises, når de er tændt eller kun når de er slukket, kommer først, over dem, der altid vises; bliver der for mange, skjules de sidste, der altid vises. Åbn en knap nedenfor for at vælge navn, ikon, farve, hvornår den vises, og handlinger.",
+      "alerts": "Op til seks ikoner rundt om rumikonet, fra venstre mod højre. Træk for at ændre rækkefølgen. Alarmer, der kun vises, når de er tændt eller kun når de er slukket, kommer først, før dem, der altid vises; bliver der for mange, skjules de sidste, der altid vises. Åbn en alarm nedenfor for at vælge alvorlighed, hvornår den vises, navn, ikon og handling."
     },
     "button_title": "Knap {n}: {name}",
     "button_name": "Navn",
@@ -52,6 +52,7 @@
     "alert_show": "Vis",
     "show_always": "Altid (dæmpet når slukket)",
     "show_active": "Kun når tændt",
+    "show_inactive": "Kun når slukket",
     "button_show": "Vis"
   },
   "error": {
@@ -60,7 +61,7 @@
     "invalid_entity": "'{key}' er ikke et gyldigt entitets-ID",
     "not_a_list": "'{key}' skal være en liste",
     "invalid_list_item": "'{key}[{i}]' er ikke et gyldigt entitets-ID",
-    "invalid_show": "'{key}[{i}].show' skal være always eller active",
+    "invalid_show": "'{key}[{i}].show' skal være always, active eller inactive",
     "invalid_severity": "'alerts[{i}].severity' skal være error, warning, info eller none"
   }
 }
