@@ -27,7 +27,8 @@
     "helper": {
       "sensors": "Drag to change the order. Temperature and humidity come first, unless you add them here too: then they take that place.",
       "entities": "Up to four buttons, from top to bottom. Drag to change the order. Buttons shown only while on or only while off come first, above those shown always; with too many, the last ones shown always are hidden. Open a button below to set its name, icon, color, when it shows and its actions.",
-      "alerts": "Up to six icons around the room icon, from left to right. Drag to change the order. Alerts shown only while on or only while off come first, before those shown always; with too many, the last ones shown always are hidden. Open an alert below to set its severity, when it shows, its name, icon and action."
+      "alerts": "Up to six icons around the room icon, from left to right. Drag to change the order. Alerts shown only while on or only while off come first, before those shown always; with too many, the last ones shown always are hidden. Open an alert below to set its severity, when it shows, its name, icon and action.",
+      "invert": "Highlighted while off and dimmed while on. \"Only while on\" then means while highlighted."
     },
     "button_title": "Button {n}: {name}",
     "button_name": "Name",
@@ -53,7 +54,9 @@
     "show_always": "Always (dimmed while off)",
     "show_active": "Only while on",
     "show_inactive": "Only while off",
-    "button_show": "Show"
+    "button_show": "Show",
+    "button_invert": "Invert",
+    "alert_invert": "Invert"
   },
   "error": {
     "invalid_config": "Invalid configuration",
@@ -62,6 +65,7 @@
     "not_a_list": "'{key}' must be a list",
     "invalid_list_item": "'{key}[{i}]' is not a valid entity id",
     "invalid_show": "'{key}[{i}].show' must be always, active or inactive",
+    "invalid_invert": "'{key}[{i}].invert' must be true or false",
     "invalid_severity": "'alerts[{i}].severity' must be error, warning, info or none"
   }
 }

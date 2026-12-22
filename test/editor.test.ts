@@ -107,6 +107,7 @@ describe('editor data mapping', () => {
       'icon',
       'color',
       'show',
+      'invert',
       'tap_action',
       'hold_action',
       'double_tap_action',
@@ -201,6 +202,24 @@ describe('editor data mapping', () => {
       'inactive',
     ]);
     expect(Object.keys(next).some((k) => k.startsWith(ALERT_PREFIX))).toBe(false);
+  });
+
+  it('maps invert to a switch and drops it when off', () => {
+    const config = {
+      ...base,
+      entities: [{ entity: 'light.a', invert: true }, 'light.b'],
+      alerts: ['binary_sensor.a'],
+    };
+    const data = toFormData(config);
+    expect(data[`${BUTTON_PREFIX}light.b`]).toMatchObject({ invert: false });
+    expect(data[`${BUTTON_PREFIX}light.a`]).toMatchObject({ invert: true });
+    const next = fromFormData(config, {
+      ...data,
+      [`${BUTTON_PREFIX}light.a`]: { invert: false },
+      [`${ALERT_PREFIX}binary_sensor.a`]: { invert: true },
+    });
+    expect(next.entities).toEqual(['light.a', 'light.b']);
+    expect(next.alerts).toEqual([{ entity: 'binary_sensor.a', invert: true }]);
   });
 
   it('keeps button settings with their entity when the list is reordered', () => {

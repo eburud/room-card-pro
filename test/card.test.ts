@@ -250,6 +250,30 @@ describe('room-card-pro', () => {
     expect(alerts()).toEqual(['Alert: Update']);
   });
 
+  it('highlights inverted alerts and buttons while they are off', async () => {
+    const card = await mount({
+      name: 'Den',
+      entities: [
+        { entity: 'light.lamp', invert: true },
+        { entity: 'light.ceiling', invert: true },
+      ],
+      alerts: [{ entity: 'binary_sensor.motion', invert: true, severity: 'error' }],
+    });
+    const buttons = $$(card, '.button');
+    // The lamp is off, so it is highlighted; aria-pressed still tells the real state.
+    expect(buttons.map((b) => b.classList.contains('on'))).toEqual([true, false]);
+    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    const alert = at($$(card, '.alert'), 0);
+    expect(alert.classList.contains('active')).toBe(true);
+    expect(alert.classList.contains('error')).toBe(true);
+    expect(alert.getAttribute('aria-label')).toBe('Alert: Motion');
+    expect($(card, 'ha-card')?.classList.contains('active')).toBe(true);
+
+    card.hass = withState(card.hass!, 'binary_sensor.motion', 'on');
+    await card.updateComplete;
+    expect(at($$(card, '.alert'), 0).classList.contains('active')).toBe(false);
+  });
+
   it('shows locks as alerts and buttons', async () => {
     const card = await mount({
       name: 'Hall',

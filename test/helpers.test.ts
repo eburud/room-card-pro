@@ -12,6 +12,8 @@ import {
   formatState,
   hasRelevantChange,
   isActive,
+  alertHighlighted,
+  buttonHighlighted,
   isAlertOn,
   alertSeverity,
   isToggleable,
@@ -57,6 +59,10 @@ describe('validateConfig', () => {
     [
       { type: 'x', name: 'A', entities: [{ entity: 'light.a', show: 'never' }] },
       "'entities[0].show' must be always, active or inactive",
+    ],
+    [
+      { type: 'x', name: 'A', alerts: [{ entity: 'binary_sensor.b', invert: 'yes' }] },
+      "'alerts[0].invert' must be true or false",
     ],
   ])('rejects %j', (config, message) => {
     expect(() => validateConfig(config)).toThrow(message);
@@ -425,6 +431,37 @@ describe('layout limits', () => {
     ['binary_sensor.x', 'off', false],
   ])('treats %s in state %s as on: %s', (id, state, on) => {
     expect(isAlertOn(entity(id, state))).toBe(on);
+  });
+
+  it('swaps the highlight with invert, but never highlights unavailable items', () => {
+    const on = entity('binary_sensor.x', 'on');
+    const off = entity('binary_sensor.x', 'off');
+    const gone = entity('binary_sensor.x', 'unavailable');
+    const inverted = { entity: 'binary_sensor.x', invert: true };
+    expect(alertHighlighted(inverted, off)).toBe(true);
+    expect(alertHighlighted(inverted, on)).toBe(false);
+    expect(alertHighlighted(inverted, gone)).toBe(false);
+    expect(alertHighlighted(inverted, undefined)).toBe(false);
+    expect(alertHighlighted({ entity: 'binary_sensor.x' }, on)).toBe(true);
+    const lamp = { entity: 'light.x', invert: true };
+    expect(buttonHighlighted(lamp, entity('light.x', 'off'))).toBe(true);
+    expect(buttonHighlighted(lamp, entity('light.x', 'on'))).toBe(false);
+    expect(buttonHighlighted(lamp, entity('light.x', 'unavailable'))).toBe(false);
+  });
+
+  it('shows inverted items with show: active while they are off', () => {
+    const hass = makeHass();
+    // window is on, motion is off; ceiling is on, lamp is off.
+    const alerts = [
+      { entity: 'binary_sensor.window', invert: true, show: 'active' as const },
+      { entity: 'binary_sensor.motion', invert: true, show: 'active' as const },
+    ];
+    expect(visibleAlerts(hass, alerts).map((a) => a.entity)).toEqual(['binary_sensor.motion']);
+    const entities = [
+      { entity: 'light.ceiling', invert: true, show: 'inactive' as const },
+      { entity: 'light.lamp', invert: true, show: 'inactive' as const },
+    ];
+    expect(visibleButtons(hass, entities).map((e) => e.entity)).toEqual(['light.ceiling']);
   });
 
   it('is not on for a missing alert entity', () => {

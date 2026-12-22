@@ -71,6 +71,11 @@ export interface EntityConfig {
    * on, or `inactive` to show it only while it is off.
    */
   show?: 'always' | 'active' | 'inactive';
+  /**
+   * Swaps the look: highlighted while the entity is off and dimmed while it is
+   * on. `show` follows the look, so `active` means while highlighted.
+   */
+  invert?: boolean;
   tap_action?: ActionConfig;
   hold_action?: ActionConfig;
   double_tap_action?: ActionConfig;

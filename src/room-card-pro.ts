@@ -12,8 +12,9 @@ import {
   entityName,
   formatState,
   hasRelevantChange,
+  alertHighlighted,
+  buttonHighlighted,
   isActive,
-  isAlertOn,
   isUnavailable,
   lockColor,
   resolveColor,
@@ -135,7 +136,7 @@ export class RoomCardPro extends LitElement {
     /* v8 ignore next */
     if (!config || !room || !hass) return nothing;
 
-    const anyActive = room.entities.some((e) => isActive(hass.states[e.entity]));
+    const anyActive = room.entities.some((e) => buttonHighlighted(e, hass.states[e.entity]));
     const highlight = (config.highlight_active ?? true) && anyActive;
     const accent = resolveColor(config.color);
     const missingArea =
@@ -234,7 +235,7 @@ export class RoomCardPro extends LitElement {
     };
     const g = this._gesture(`alert:${conf.entity}`, target);
     const name = entityName(hass, conf);
-    const active = isAlertOn(stateObj);
+    const active = alertHighlighted(conf, stateObj);
     const unavailable = isUnavailable(stateObj);
     const label = active
       ? `${localize(hass, 'card.alert')}: ${name}`
@@ -279,6 +280,7 @@ export class RoomCardPro extends LitElement {
     const conf = withDefaultActions(raw);
     const unavailable = isUnavailable(stateObj);
     const active = isActive(stateObj);
+    const highlighted = buttonHighlighted(conf, stateObj);
     const name = entityName(hass, conf);
     const stateText = unavailable
       ? localize(hass, 'card.unavailable')
@@ -287,7 +289,7 @@ export class RoomCardPro extends LitElement {
     const g = this._gesture(`button:${conf.entity}`, conf);
 
     return html`<button
-      class=${classMap({ button: true, on: active, unavailable })}
+      class=${classMap({ button: true, on: highlighted, unavailable })}
       style=${styleMap({
         '--rcp-button-on':
           resolveColor(conf.color) ??

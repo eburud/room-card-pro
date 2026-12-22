@@ -27,7 +27,8 @@
     "helper": {
       "sensors": "Dra for å endre rekkefølgen. Temperatur og fuktighet kommer først, med mindre du også legger dem til her: da får de den plassen.",
       "entities": "Opptil fire knapper, ovenfra og ned. Dra for å endre rekkefølgen. Knapper som bare vises når de er på eller bare når de er av, kommer først, over dem som alltid vises; blir det for mange, skjules de siste som alltid vises. Åpne en knapp nedenfor for å velge navn, ikon, farge, når den vises og handlinger.",
-      "alerts": "Opptil seks ikoner rundt romikonet, fra venstre mot høyre. Dra for å endre rekkefølgen. Varsler som bare vises når de er på eller bare når de er av, kommer først, foran dem som alltid vises; blir det for mange, skjules de siste som alltid vises. Åpne et varsel nedenfor for å velge alvorlighet, når det vises, navn, ikon og handling."
+      "alerts": "Opptil seks ikoner rundt romikonet, fra venstre mot høyre. Dra for å endre rekkefølgen. Varsler som bare vises når de er på eller bare når de er av, kommer først, foran dem som alltid vises; blir det for mange, skjules de siste som alltid vises. Åpne et varsel nedenfor for å velge alvorlighet, når det vises, navn, ikon og handling.",
+      "invert": "Uthevet når av og dempet når på. «Bare når på» betyr da når den er uthevet."
     },
     "button_title": "Knapp {n}: {name}",
     "button_name": "Navn",
@@ -53,7 +54,9 @@
     "show_always": "Alltid (dempet når av)",
     "show_active": "Bare når på",
     "show_inactive": "Bare når av",
-    "button_show": "Vis"
+    "button_show": "Vis",
+    "button_invert": "Inverter",
+    "alert_invert": "Inverter"
   },
   "error": {
     "invalid_config": "Ugyldig konfigurasjon",
@@ -62,6 +65,7 @@
     "not_a_list": "'{key}' må være en liste",
     "invalid_list_item": "'{key}[{i}]' er ikke en gyldig entitets-ID",
     "invalid_show": "'{key}[{i}].show' må være always, active eller inactive",
+    "invalid_invert": "'{key}[{i}].invert' må være true eller false",
     "invalid_severity": "'alerts[{i}].severity' må være error, warning, info eller none"
   }
 }

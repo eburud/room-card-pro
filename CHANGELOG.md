@@ -6,6 +6,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `invert: true` on an alert or button swaps its look: highlighted while off,
+  dimmed while on. `show: active` and `show: inactive` follow the look. The
+  editor has an Invert switch in each button and alert section.
+
 ## [1.0.13] - 2026-12-22
 
 ### Added

@@ -24,6 +24,7 @@ const BUTTON_KEYS: readonly (keyof EntityConfig)[] = [
   'icon',
   'color',
   'show',
+  'invert',
   'tap_action',
   'hold_action',
   'double_tap_action',
@@ -36,6 +37,7 @@ const ALERT_KEYS: readonly (keyof EntityConfig)[] = [
   'icon',
   'severity',
   'show',
+  'invert',
   'tap_action',
 ];
 
@@ -84,6 +86,7 @@ function alertSchema(hass: HomeAssistant | undefined, id: string, index: number)
         },
       },
       showSchema(hass),
+      { name: 'invert', selector: { boolean: {} } },
       {
         type: 'grid',
         name: '',
@@ -116,6 +119,7 @@ function buttonSchema(hass: HomeAssistant | undefined, id: string, index: number
       },
       { name: 'color', selector: { ui_color: { include_state: true } } },
       showSchema(hass),
+      { name: 'invert', selector: { boolean: {} } },
       {
         name: 'tap_action',
         selector: { ui_action: { default_action: isToggleable(id) ? 'toggle' : 'more-info' } },
@@ -232,6 +236,7 @@ export function toFormData(config: RoomCardConfig): Record<string, unknown> {
         const conf = normalizeEntity(item);
         const settings: Record<string, unknown> = Object.fromEntries(keys.map((k) => [k, conf[k]]));
         settings.show ??= 'always';
+        settings.invert ??= false;
         if (list === 'alerts') settings.severity ??= 'auto';
         return [`${prefix}${conf.entity}`, settings];
       }),
@@ -254,6 +259,7 @@ const SECTION_DEFAULTS: Record<string, unknown> = {
   color: 'state',
   severity: 'auto',
   show: 'always',
+  invert: false,
 };
 
 /** Applies a section to its entity, dropping cleared and default values. */

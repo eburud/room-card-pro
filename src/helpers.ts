@@ -84,6 +84,9 @@ export function validateConfig(config: unknown): RoomCardConfig {
       if (item.show !== undefined && !SHOW_OPTIONS.includes(item.show)) {
         throw new ConfigError('invalid_show', { key, i });
       }
+      if (item.invert !== undefined && typeof item.invert !== 'boolean') {
+        throw new ConfigError('invalid_invert', { key, i });
+      }
     });
   }
   c.alerts?.forEach((item, i) => {
@@ -169,7 +172,7 @@ export function isAlertOn(stateObj: HassEntity | undefined): boolean {
 
 /**
  * Items to show, in order: those shown only while on or only while off come
- * first, in list order, while `isOn` says they are in that state, so what just
+ * first, in list order, while `isOn` (highlighted) says they are in that state, so what just
  * happened is seen first; then those shown always, in list order. At most
  * `max`: when there are more, the last ones shown always are left out.
  */
@@ -185,14 +188,32 @@ function visibleItems(
   return [...shownNow, ...always].slice(0, max);
 }
 
-/** The alerts on the ring, at most MAX_ALERTS. See isAlertOn for when an alert is on. */
-export function visibleAlerts(hass: HomeAssistant, alerts: EntityConfig[]): EntityConfig[] {
-  return visibleItems(alerts, (a) => isAlertOn(hass.states[a.entity]), MAX_ALERTS);
+/**
+ * Whether an alert is highlighted: while on (see isAlertOn), or while off
+ * with `invert`. Never while unavailable or missing.
+ */
+export function alertHighlighted(conf: EntityConfig, stateObj: HassEntity | undefined): boolean {
+  if (isUnavailable(stateObj)) return false;
+  return isAlertOn(stateObj) !== (conf.invert === true);
 }
 
-/** The device buttons, top to bottom, at most MAX_ENTITIES. A device is on while active. */
+/**
+ * Whether a device button is highlighted: while the device is active, or
+ * while it is off with `invert`. Never while unavailable or missing.
+ */
+export function buttonHighlighted(conf: EntityConfig, stateObj: HassEntity | undefined): boolean {
+  if (isUnavailable(stateObj)) return false;
+  return isActive(stateObj) !== (conf.invert === true);
+}
+
+/** The alerts on the ring, at most MAX_ALERTS, by whether each is highlighted. */
+export function visibleAlerts(hass: HomeAssistant, alerts: EntityConfig[]): EntityConfig[] {
+  return visibleItems(alerts, (a) => alertHighlighted(a, hass.states[a.entity]), MAX_ALERTS);
+}
+
+/** The device buttons, top to bottom, at most MAX_ENTITIES, by whether each is highlighted. */
 export function visibleButtons(hass: HomeAssistant, entities: EntityConfig[]): EntityConfig[] {
-  return visibleItems(entities, (e) => isActive(hass.states[e.entity]), MAX_ENTITIES);
+  return visibleItems(entities, (e) => buttonHighlighted(e, hass.states[e.entity]), MAX_ENTITIES);
 }
 
 /**
