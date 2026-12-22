@@ -11,16 +11,15 @@ import {
   normalizeEntity,
 } from './helpers';
 import { localize } from './localize/localize';
-import type { EntityConfigLike, HomeAssistant, RoomCardConfig } from './types';
+import type { EntityConfig, EntityConfigLike, HomeAssistant, RoomCardConfig } from './types';
 
 type Schema = Record<string, unknown>;
 
 const LIST_KEYS = ['entities', 'alerts', 'sensors'] as const;
-type ListKey = (typeof LIST_KEYS)[number];
 
 /** Form key of a button's settings section, keyed by entity so it follows reordering. */
 export const BUTTON_PREFIX = 'button__';
-const BUTTON_KEYS = [
+const BUTTON_KEYS: readonly (keyof EntityConfig)[] = [
   'name',
   'icon',
   'color',
@@ -32,7 +31,13 @@ const BUTTON_KEYS = [
 
 /** Form key of an alert's settings section. */
 export const ALERT_PREFIX = 'alert__';
-const ALERT_KEYS = ['name', 'icon', 'severity', 'show', 'tap_action'];
+const ALERT_KEYS: readonly (keyof EntityConfig)[] = [
+  'name',
+  'icon',
+  'severity',
+  'show',
+  'tap_action',
+];
 
 /** Per-item sections: the list they belong to, their form prefix and fields. */
 const ITEM_SECTIONS = [
@@ -220,11 +225,11 @@ export function toFormData(config: RoomCardConfig): Record<string, unknown> {
   const sections = Object.fromEntries(
     ITEM_SECTIONS.flatMap(({ list, prefix, keys }) =>
       (config[list] ?? []).map((item) => {
-        const conf = normalizeEntity(item) as unknown as Record<string, unknown>;
-        const settings = Object.fromEntries(keys.map((k) => [k, conf[k]]));
+        const conf = normalizeEntity(item);
+        const settings: Record<string, unknown> = Object.fromEntries(keys.map((k) => [k, conf[k]]));
         settings.show ??= 'always';
         if (list === 'alerts') settings.severity ??= 'auto';
-        return [`${prefix}${conf.entity as string}`, settings];
+        return [`${prefix}${conf.entity}`, settings];
       }),
     ),
   );
@@ -254,15 +259,17 @@ function applySection(
   settings: unknown,
 ): EntityConfigLike {
   if (!settings || typeof settings !== 'object') return item;
-  const conf: Record<string, unknown> = { ...normalizeEntity(item) };
+  // Keep the entity's other options; take this section's keys from the form.
+  const conf: Record<string, unknown> = Object.fromEntries(
+    Object.entries(normalizeEntity(item)).filter(([key]) => !keys.includes(key)),
+  );
   for (const key of keys) {
     const val = (settings as Record<string, unknown>)[key];
-    if (val === undefined || val === '' || SECTION_DEFAULTS[key] === val) delete conf[key];
-    else conf[key] = val;
+    if (val !== undefined && val !== '' && SECTION_DEFAULTS[key] !== val) conf[key] = val;
   }
-  return Object.keys(conf).length === 1
-    ? (conf.entity as string)
-    : (conf as unknown as EntityConfigLike);
+  if (Object.keys(conf).length === 1) return normalizeEntity(item).entity;
+  // The form's values are untyped; this is where they become entity options.
+  return conf as unknown as EntityConfig;
 }
 
 const DEFAULTS: Record<string, unknown> = {
@@ -279,10 +286,7 @@ export function fromFormData(
 ): RoomCardConfig {
   const next: Record<string, unknown> = { ...value, type: previous.type };
   for (const key of LIST_KEYS) {
-    next[key] = mergeEntityList(
-      previous[key as ListKey] as EntityConfigLike[] | undefined,
-      value[key] as string[] | undefined,
-    );
+    next[key] = mergeEntityList(previous[key], value[key] as string[] | undefined);
   }
   for (const { list, prefix, keys } of ITEM_SECTIONS) {
     const items = next[list] as EntityConfigLike[] | undefined;
@@ -291,12 +295,11 @@ export function fromFormData(
     );
   }
   const isSection = (key: string) => ITEM_SECTIONS.some((s) => key.startsWith(s.prefix));
-  for (const [key, val] of Object.entries(next)) {
-    if (isSection(key) || val === undefined || val === '' || DEFAULTS[key] === val) {
-      delete next[key];
-    }
-  }
-  return next as unknown as RoomCardConfig;
+  const kept = Object.entries(next).filter(
+    ([key, val]) => !isSection(key) && val !== undefined && val !== '' && DEFAULTS[key] !== val,
+  );
+  // The form's values are untyped; this is where they become the card config.
+  return Object.fromEntries(kept) as unknown as RoomCardConfig;
 }
 
 @customElement(EDITOR_TAG)
@@ -348,13 +351,13 @@ export class RoomCardProEditor extends LitElement {
     return text === key ? undefined : text;
   };
 
-  private _valueChanged(ev: CustomEvent<{ value: Record<string, unknown> }>): void {
+  private _valueChanged = (ev: CustomEvent<{ value: Record<string, unknown> }>): void => {
     ev.stopPropagation();
     if (!this._config) return;
     const config = fromFormData(this._config, ev.detail.value);
     this._config = config;
     fireEvent(this, 'config-changed', { config });
-  }
+  };
 
   static styles = css`
     :host {
@@ -366,12 +369,14 @@ export class RoomCardProEditor extends LitElement {
 /** ha-form is lazy-loaded by Home Assistant; load it via a built-in card editor. */
 export async function loadHaForm(): Promise<void> {
   if (customElements.get('ha-form')) return;
-  type CardCtor = { getConfigElement?: () => Promise<unknown> };
-  type Helpers = { createCardElement: (c: object) => Promise<{ constructor: CardCtor }> };
-  const loader = (window as unknown as { loadCardHelpers?: () => Promise<Helpers> })
-    .loadCardHelpers;
-  if (!loader) return;
-  const helpers = await loader();
+  interface CardCtor {
+    getConfigElement?: () => Promise<unknown>;
+  }
+  interface Helpers {
+    createCardElement: (c: object) => Promise<{ constructor: CardCtor }>;
+  }
+  if (!window.loadCardHelpers) return;
+  const helpers = (await window.loadCardHelpers()) as Helpers;
   const card = await helpers.createCardElement({ type: 'entities', entities: [] });
   await card.constructor.getConfigElement?.();
 }
@@ -379,5 +384,9 @@ export async function loadHaForm(): Promise<void> {
 declare global {
   interface HTMLElementTagNameMap {
     'room-card-pro-editor': RoomCardProEditor;
+  }
+  interface Window {
+    /** Home Assistant's loader for its built-in cards (and their editors). */
+    loadCardHelpers?: () => Promise<unknown>;
   }
 }

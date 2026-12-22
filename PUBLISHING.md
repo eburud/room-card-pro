@@ -6,8 +6,10 @@ How this repository meets the Home Assistant Marketplace catalog review
 The Marketplace has no bronze, silver or gold levels for dashboard cards.
 Those levels belong to the
 [integration quality scale](https://www.home-assistant.io/docs/quality_scale/).
-The second table shows how this card meets the bronze and silver rules that
-make sense for a card.
+The second table shows how this card meets the bronze, silver, gold and
+platinum rules, applied to what they mean for a card. Rules about things a
+card does not have (config entries, devices, Python dependencies) are listed
+as not applicable.
 
 ## Catalog review
 
@@ -15,9 +17,9 @@ make sense for a card.
 | ---------------- | ------ | --------------------------------------------------------------------- |
 | HACS validation  | ✅     | `.github/workflows/validate.yaml` (`hacs/action`, `category: plugin`) |
 | HACS manifest    | ✅     | `hacs.json` with `name`, `filename`, `homeassistant`                  |
-| Releases         | ⏳     | Publish release `v1.0.0`; `release.yaml` attaches `room-card-pro.js`  |
+| Releases         | ✅     | Full GitHub releases; `release.yaml` attaches `room-card-pro.js`      |
 | Images in README | ✅     | `images/screenshot.png`, linked with an absolute URL                  |
-| Repository       | ⏳     | Set a description and topics, and turn on issues (see below)          |
+| Repository       | ✅     | Description, topics and issues are set                                |
 | Owner            | ⏳     | Submit the PR from your personal account                              |
 | Archived         | ✅     | Not archived                                                          |
 | Dashboard JS     | ✅     | `room-card-pro.js` matches the repository name                        |
@@ -35,6 +37,28 @@ make sense for a card.
 | Clear errors (silver)                        | Readable config errors; warnings for missing areas and entities |
 | Clean unload (silver)                        | Timers and handlers are released when the card is removed       |
 | Efficient updates (silver)                   | Re-renders only when the card's own entities change             |
+| Discovery (gold)                             | Finds devices, sensors and alerts from the area (`auto_*`)      |
+| Docs: data update (gold)                     | README, "How the card updates"                                  |
+| Docs: examples (gold)                        | README, "Usage" and "More examples"                             |
+| Docs: known limitations (gold)               | README, "Known limitations"                                     |
+| Docs: supported devices (gold)               | README, what the area adds automatically                        |
+| Docs: supported functions (gold)             | Options tables in the README                                    |
+| Docs: troubleshooting (gold)                 | README, "Troubleshooting"                                       |
+| Docs: use cases (gold)                       | README, "Use cases"                                             |
+| Dynamic devices (gold)                       | Redraws when areas, devices or entities change                  |
+| Entity category (gold)                       | Diagnostic and configuration entities are not added             |
+| Entity device class (gold)                   | Device classes pick alerts and their default severity           |
+| Entity disabled by default (gold)            | Hidden entities are not added; disabled ones never reach it     |
+| Entity translations (gold)                   | Names and states come from Home Assistant                       |
+| Exception translations (gold)                | Config errors in the dashboard language (`error.*` keys)        |
+| Icon translations (gold)                     | State icons from Home Assistant unless an icon is set           |
+| Reconfiguration (gold)                       | Everything can be changed in the visual editor                  |
+| Repair issues (gold)                         | Warnings in the card for missing areas and entities             |
+| Stale devices (gold)                         | Removed entities show "Entity not found"; area lists drop them  |
+| Devices, diagnostics (gold)                  | Not applicable: a card creates no devices                       |
+| Async dependency (platinum)                  | Only runtime dependency is Lit; the editor loads on demand      |
+| Strict typing (platinum)                     | `strict` and `noUncheckedIndexedAccess`; strict type-aware lint |
+| Inject web session (platinum)                | Not applicable: the card makes no network requests              |
 
 ## Steps to publish
 

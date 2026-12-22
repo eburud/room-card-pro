@@ -85,7 +85,9 @@ export class RoomCardPro extends LitElement {
 
   public override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this._gestures.forEach((g) => g.dispose());
+    this._gestures.forEach((g) => {
+      g.dispose();
+    });
     this._gestures.clear();
     this._targets.clear();
   }
@@ -94,7 +96,7 @@ export class RoomCardPro extends LitElement {
     if (!this._config || !this.hass) return false;
     if (changed.has('_config' as keyof RoomCardPro) || !this._room) return true;
     if (!changed.has('hass')) return true;
-    const oldHass = changed.get('hass') as HomeAssistant | undefined;
+    const oldHass = changed.get('hass');
     return hasRelevantChange(oldHass, this.hass, trackedEntityIds(this._room));
   }
 
@@ -109,7 +111,9 @@ export class RoomCardPro extends LitElement {
     if (!handler) {
       const current = (): ActionTarget => this._targets.get(key) ?? {};
       handler = new GestureHandler(
-        (action) => runAction(this, current(), action),
+        (action) => {
+          runAction(this, current(), action);
+        },
         () => ({
           hasHold: hasAction(current().hold_action),
           hasDoubleTap: hasAction(current().double_tap_action),
@@ -160,11 +164,11 @@ export class RoomCardPro extends LitElement {
         >
           <div class="bubble">
             <ha-icon class="room-icon" .icon=${room.icon}></ha-icon>
-            <div class="status">${this._renderAlerts(room)}</div>
+            <div class="status">${this._renderAlerts(hass, room)}</div>
           </div>
           <div class="title">
             <div class="name">${room.name}</div>
-            <div class="secondary">${this._renderSensors(room)}</div>
+            <div class="secondary">${this._renderSensors(hass, room)}</div>
             ${
               areaMissing
                 ? html`<div class="warning">
@@ -174,7 +178,7 @@ export class RoomCardPro extends LitElement {
             }
           </div>
           <div class="buttons">
-            ${visibleButtons(hass, room.entities).map((e) => this._renderButton(e))}
+            ${visibleButtons(hass, room.entities).map((e) => this._renderButton(hass, e))}
           </div>
         </div>
       </ha-card>
@@ -187,8 +191,7 @@ export class RoomCardPro extends LitElement {
    * Each sensor carries its own separator; the one that starts a line is
    * clipped by the styles.
    */
-  private _renderSensors(room: ResolvedRoom): TemplateResult {
-    const hass = this.hass!;
+  private _renderSensors(hass: HomeAssistant, room: ResolvedRoom): TemplateResult {
     return html`<div class="sensors">
       ${visibleSensorIds(hass, room).map((id) => {
         const stateObj = hass.states[id];
@@ -197,7 +200,7 @@ export class RoomCardPro extends LitElement {
         return html`<span
           class=${classMap({ sensor: true, unavailable })}
           title=${unavailable ? `${name}: ${localize(hass, 'card.unavailable')}` : name}
-          >${unavailable ? '—' : formatState(hass, stateObj)}</span
+          >${unavailable || !stateObj ? '—' : formatState(hass, stateObj)}</span
         >`;
       })}
     </div>`;
@@ -208,14 +211,20 @@ export class RoomCardPro extends LitElement {
    * shown always first, then those shown only while on. Active ones are
    * highlighted, the rest dimmed.
    */
-  private _renderAlerts(room: ResolvedRoom): TemplateResult[] {
-    const alerts = visibleAlerts(this.hass!, room.alerts);
+  private _renderAlerts(hass: HomeAssistant, room: ResolvedRoom): TemplateResult[] {
+    const alerts = visibleAlerts(hass, room.alerts);
     const positions = alertRingPositions(alerts.length);
-    return positions.map((pos, i) => this._renderAlert(alerts[i], pos));
+    return alerts.flatMap((conf, i) => {
+      const pos = positions[i];
+      return pos ? [this._renderAlert(hass, conf, pos)] : [];
+    });
   }
 
-  private _renderAlert(conf: EntityConfig, pos: { x: number; y: number }): TemplateResult {
-    const hass = this.hass!;
+  private _renderAlert(
+    hass: HomeAssistant,
+    conf: EntityConfig,
+    pos: { x: number; y: number },
+  ): TemplateResult {
     const stateObj = hass.states[conf.entity];
     const target: ActionTarget = {
       ...conf,
@@ -227,7 +236,7 @@ export class RoomCardPro extends LitElement {
     const unavailable = isUnavailable(stateObj);
     const label = active
       ? `${localize(hass, 'card.alert')}: ${name}`
-      : `${name}: ${unavailable ? localize(hass, 'card.unavailable') : formatState(hass, stateObj!)}`;
+      : `${name}: ${unavailable || !stateObj ? localize(hass, 'card.unavailable') : formatState(hass, stateObj)}`;
     const severity = active ? alertSeverity(conf, stateObj) : undefined;
     return html`<button
       class=${classMap({
@@ -257,8 +266,7 @@ export class RoomCardPro extends LitElement {
     </button>`;
   }
 
-  private _renderButton(raw: EntityConfig): TemplateResult {
-    const hass = this.hass!;
+  private _renderButton(hass: HomeAssistant, raw: EntityConfig): TemplateResult {
     const stateObj = hass.states[raw.entity];
     if (!stateObj) {
       const msg = localize(hass, 'card.entity_not_found', { entity: raw.entity });

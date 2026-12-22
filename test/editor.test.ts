@@ -2,13 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ALERT_PREFIX,
   BUTTON_PREFIX,
-  RoomCardProEditor,
   buildSchema,
   fromFormData,
   loadHaForm,
   toFormData,
 } from '../src/editor';
-import { makeHass } from './fixtures';
+import { at, eventDetail, makeHass } from './fixtures';
 
 type Schema = Record<string, unknown>;
 
@@ -85,7 +84,7 @@ describe('editor data mapping', () => {
       ['button__switch.fan', 'Button 2: Fan plug'],
       ['button__media_player.tv', 'Button 3: TV'],
     ]);
-    const fields = (sections[0].schema as Schema[]).flatMap(
+    const fields = (at(sections, 0).schema as Schema[]).flatMap(
       (f) => (f.schema as Schema[] | undefined) ?? [f],
     );
     expect(fields.map((f) => f.name)).toEqual([
@@ -103,10 +102,10 @@ describe('editor data mapping', () => {
           ui_action: { default_action: string };
         }
       ).ui_action.default_action;
-    expect(tap(sections[0])).toBe('toggle');
-    expect(tap(sections[2])).toBe('more-info');
+    expect(tap(at(sections, 0))).toBe('toggle');
+    expect(tap(at(sections, 2))).toBe('more-info');
     expect(
-      buildSchema(makeHass(), base).flatMap((s) => (s.schema as Schema[]) ?? []),
+      buildSchema(makeHass(), base).flatMap((s) => (s.schema as Schema[] | undefined) ?? []),
     ).not.toContainEqual(expect.objectContaining({ type: 'expandable' }));
   });
 
@@ -152,7 +151,7 @@ describe('editor data mapping', () => {
       .schema as Schema[];
     const sections = devices.filter((s) => (s.name as string).startsWith(ALERT_PREFIX));
     expect(sections.map((s) => s.title)).toEqual(['Alert 1: Window', 'Alert 2: Motion']);
-    const severity = (sections[0].schema as Schema[])[0] as {
+    const severity = (at(sections, 0).schema as Schema[])[0] as {
       selector: { select: { options: { value: string }[] } };
     };
     expect(severity.selector.select.options.map((o) => o.value)).toEqual([
@@ -178,7 +177,7 @@ describe('editor data mapping', () => {
       { entity: 'binary_sensor.window', severity: 'error', show: 'active' },
       'binary_sensor.motion',
     ]);
-    const show = (sections[0].schema as Schema[]).find((f) => f.name === 'show') as {
+    const show = (at(sections, 0).schema as Schema[]).find((f) => f.name === 'show') as {
       selector: { select: { options: { value: string }[] } };
     };
     expect(show.selector.select.options.map((o) => o.value)).toEqual(['always', 'active']);
@@ -197,7 +196,9 @@ describe('editor data mapping', () => {
 
   it('makes every entity list reorderable', () => {
     const fields = buildSchema().flatMap(
-      (s) => (s.schema as { name: string; selector: { entity?: { reorder?: boolean } } }[]) ?? [s],
+      (s) =>
+        (s.schema as
+          { name: string; selector: { entity?: { reorder?: boolean } } }[] | undefined) ?? [s],
     );
     for (const name of ['sensors', 'entities', 'alerts']) {
       const field = fields.find((f) => (f as { name: string }).name === name) as {
@@ -221,7 +222,7 @@ describe('editor data mapping', () => {
 
 describe('room-card-pro-editor', () => {
   it('renders ha-form with localized labels and emits config-changed', async () => {
-    const editor = document.createElement('room-card-pro-editor') as RoomCardProEditor;
+    const editor = document.createElement('room-card-pro-editor');
     editor.hass = makeHass();
     editor.setConfig({ type: 'custom:room-card-pro', area: 'living_room' });
     document.body.appendChild(editor);
@@ -248,12 +249,12 @@ describe('room-card-pro-editor', () => {
       'Severity when on',
     );
 
-    const listener = vi.fn();
+    const listener = vi.fn<(ev: Event) => void>();
     editor.addEventListener('config-changed', listener);
     form.dispatchEvent(
       new CustomEvent('value-changed', { detail: { value: { ...form.data, name: 'Lounge' } } }),
     );
-    expect(listener.mock.calls[0][0].detail.config).toEqual({
+    expect((eventDetail(listener) as { config: unknown }).config).toEqual({
       type: 'custom:room-card-pro',
       area: 'living_room',
       name: 'Lounge',
@@ -261,7 +262,7 @@ describe('room-card-pro-editor', () => {
   });
 
   it('renders nothing until configured', async () => {
-    const editor = document.createElement('room-card-pro-editor') as RoomCardProEditor;
+    const editor = document.createElement('room-card-pro-editor');
     document.body.appendChild(editor);
     await editor.updateComplete;
     expect(editor.shadowRoot!.querySelector('ha-form')).toBeNull();
@@ -269,8 +270,8 @@ describe('room-card-pro-editor', () => {
   });
 
   it('ignores form events before config is set', () => {
-    const editor = document.createElement('room-card-pro-editor') as RoomCardProEditor;
-    const listener = vi.fn();
+    const editor = document.createElement('room-card-pro-editor');
+    const listener = vi.fn<(ev: Event) => void>();
     editor.addEventListener('config-changed', listener);
     (editor as unknown as { _valueChanged: (e: CustomEvent) => void })._valueChanged(
       new CustomEvent('value-changed', { detail: { value: {} } }),
@@ -287,9 +288,10 @@ describe('loadHaForm', () => {
   it('loads a built-in card editor to register ha-form', async () => {
     const getConfigElement = vi.fn().mockResolvedValue(undefined);
     const createCardElement = vi.fn().mockResolvedValue({ constructor: { getConfigElement } });
-    (window as unknown as { loadCardHelpers: unknown }).loadCardHelpers = async () => ({
-      createCardElement,
-    });
+    (window as unknown as { loadCardHelpers: unknown }).loadCardHelpers = () =>
+      Promise.resolve({
+        createCardElement,
+      });
     await loadHaForm();
     expect(createCardElement).toHaveBeenCalledWith({ type: 'entities', entities: [] });
     expect(getConfigElement).toHaveBeenCalledOnce();

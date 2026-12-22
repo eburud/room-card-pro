@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import type { HassEntity, HomeAssistant } from '../src/types';
 
 export function entity(
@@ -73,10 +74,31 @@ export function makeHass(overrides: Partial<HomeAssistant> = {}): HomeAssistant 
   };
 }
 
+/** An entity's state object; fails the test if the fixture has no such entity. */
+export function stateOf(hass: HomeAssistant, id: string): HassEntity {
+  const stateObj = hass.states[id];
+  if (!stateObj) throw new Error(`No fixture entity ${id}`);
+  return stateObj;
+}
+
+/** Item `i` of a list; fails the test if there is none. */
+export function at<T>(list: readonly T[], i: number): T {
+  const item = list[i];
+  if (item === undefined) throw new Error(`Nothing at index ${i} (length ${list.length})`);
+  return item;
+}
+
 /** Returns a copy of hass with one entity's state replaced. */
 export function withState(hass: HomeAssistant, id: string, state: string): HomeAssistant {
   return {
     ...hass,
-    states: { ...hass.states, [id]: { ...hass.states[id], state } },
+    states: { ...hass.states, [id]: { ...stateOf(hass, id), state } },
   };
+}
+
+/** The detail of the event a vi.fn() listener got on call `n`. */
+export function eventDetail(listener: Mock<(ev: Event) => void>, n = 0): unknown {
+  const call = listener.mock.calls[n];
+  if (!call) throw new Error(`Listener was not called ${n + 1} times`);
+  return (call[0] as CustomEvent).detail;
 }

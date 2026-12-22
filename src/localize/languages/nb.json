@@ -53,5 +53,17 @@
     "show_always": "Alltid (dempet når av)",
     "show_active": "Bare når på",
     "button_show": "Vis"
+  },
+  "error": {
+    "invalid_config": "Ugyldig konfigurasjon",
+    "missing_target": "Angi minst én av 'area', 'name' eller 'entities'",
+    "invalid_entity": "'{key}' er ikke en gyldig entitets-ID",
+    "not_a_list": "'{key}' må være en liste",
+    "invalid_list_item": "'{key}[{i}]' er ikke en gyldig entitets-ID",
+    "invalid_show": "'{key}[{i}].show' må være always eller active",
+    "invalid_severity": "'alerts[{i}].severity' må være error, warning, info eller none",
+    "too_many_devices": "'entities' kan ha høyst {max} enheter",
+    "too_many_alerts": "'alerts' kan ha høyst {max} sensorer",
+    "too_many_sensors": "Høyst {max} sensorer: 'temperature_sensor', 'humidity_sensor' og 'sensors' til sammen"
   }
 }

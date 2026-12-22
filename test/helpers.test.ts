@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ConfigError,
   alertRingPositions,
   stateColor,
   visibleAlerts,
@@ -22,7 +23,7 @@ import {
   visibleSensorIds,
   withDefaultActions,
 } from '../src/helpers';
-import { entity, makeHass, withState } from './fixtures';
+import { at, entity, makeHass, stateOf, withState } from './fixtures';
 
 describe('validateConfig', () => {
   it('accepts an area-only config', () => {
@@ -57,6 +58,25 @@ describe('validateConfig', () => {
     ],
   ])('rejects %j', (config, message) => {
     expect(() => validateConfig(config)).toThrow(message);
+  });
+
+  it('translates errors into the dashboard language', () => {
+    document.documentElement.lang = 'nb';
+    try {
+      expect(() => validateConfig({ type: 'x' })).toThrow(
+        "Angi minst én av 'area', 'name' eller 'entities'",
+      );
+      document.documentElement.lang = 'sv-SE';
+      expect(() =>
+        validateConfig({ type: 'x', name: 'A', entities: Array(5).fill('light.a') }),
+      ).toThrow("'entities' kan ha högst 4 enheter");
+    } finally {
+      document.documentElement.lang = '';
+    }
+    expect(() => validateConfig(null)).toThrow(ConfigError);
+    expect(() => validateConfig(null)).toThrow(
+      expect.objectContaining({ name: 'ConfigError', message: 'Invalid configuration' }),
+    );
   });
 
   it('accepts entity objects', () => {
@@ -97,10 +117,10 @@ describe('entity helpers', () => {
 
   it('formats state with HA formatter or unit fallback', () => {
     const hass = makeHass();
-    expect(formatState(hass, hass.states['sensor.temp'])).toBe('21.5 °C');
-    expect(formatState(hass, hass.states['light.ceiling'])).toBe('on');
+    expect(formatState(hass, stateOf(hass, 'sensor.temp'))).toBe('21.5 °C');
+    expect(formatState(hass, stateOf(hass, 'light.ceiling'))).toBe('on');
     const fmt = makeHass({ formatEntityState: (s) => `F:${s.state}` });
-    expect(formatState(fmt, fmt.states['sensor.temp'])).toBe('F:21.5');
+    expect(formatState(fmt, stateOf(fmt, 'sensor.temp'))).toBe('F:21.5');
   });
 
   it('adds default actions per domain', () => {
@@ -242,6 +262,7 @@ describe('change tracking', () => {
     expect(hasRelevantChange(hass, withState(hass, 'light.lamp', 'on'), ids)).toBe(true);
     expect(hasRelevantChange(hass, { ...hass, locale: { language: 'nb' } }, ids)).toBe(true);
     expect(hasRelevantChange(hass, { ...hass, areas: {} }, ids)).toBe(true);
+    expect(hasRelevantChange(hass, { ...hass, devices: {} }, ids)).toBe(true);
   });
 });
 
@@ -362,7 +383,7 @@ describe('layout limits', () => {
       ['binary_sensor.window', 'active'],
     ]);
     const many = Array.from({ length: 6 }, () => ({ entity: 'binary_sensor.motion' }));
-    expect(visibleAlerts(hass, [...many, alerts[0]])).toHaveLength(6);
+    expect(visibleAlerts(hass, [...many, at(alerts, 0)])).toHaveLength(6);
   });
 
   it('puts buttons shown always first, then devices shown only while on', () => {
@@ -416,7 +437,9 @@ describe('alertRingPositions', () => {
     expect(alertRingPositions(0)).toEqual([]);
     const six = alertRingPositions(6);
     expect(six).toHaveLength(6);
-    six.forEach((p) => expect(dist(p)).toBeCloseTo(38, 0));
+    six.forEach((p) => {
+      expect(dist(p)).toBeCloseTo(38, 0);
+    });
   });
 
   it('caps at six and keeps every badge in the visible part of the circle', () => {
@@ -432,17 +455,18 @@ describe('alertRingPositions', () => {
   it('spaces six badges so they do not overlap', () => {
     const six = alertRingPositions(6);
     for (let i = 1; i < six.length; i++) {
-      const gap = Math.hypot(six[i].x - six[i - 1].x, six[i].y - six[i - 1].y);
+      const [a, b] = [at(six, i - 1), at(six, i)];
+      const gap = Math.hypot(b.x - a.x, b.y - a.y);
       expect(gap).toBeGreaterThan(15);
     }
   });
 
   it('fills the slots from the left', () => {
     const angle = (p: { x: number; y: number }) => (Math.atan2(50 - p.y, p.x - 50) * 180) / Math.PI;
-    const [one] = alertRingPositions(1);
+    const one = at(alertRingPositions(1), 0);
     expect(angle(one)).toBeCloseTo(113, 0);
     const two = alertRingPositions(2);
     expect(two).toEqual(alertRingPositions(6).slice(0, 2));
-    expect(two[1].x).toBeGreaterThan(two[0].x);
+    expect(at(two, 1).x).toBeGreaterThan(at(two, 0).x);
   });
 });

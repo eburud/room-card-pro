@@ -3,7 +3,8 @@ import '../src/room-card-pro';
 import { RoomCardPro } from '../src/room-card-pro';
 import type { HomeAssistant, RoomCardConfig } from '../src/types';
 import { alertRingPositions } from '../src/helpers';
-import { makeHass, withState } from './fixtures';
+import type { ActionTarget } from '../src/actions';
+import { at, eventDetail, makeHass, stateOf, withState } from './fixtures';
 
 async function mount(
   config: Partial<RoomCardConfig>,
@@ -22,6 +23,13 @@ const $$ = (card: RoomCardPro, sel: string) => [
   ...card.shadowRoot!.querySelectorAll<HTMLElement>(sel),
 ];
 
+/** What the card puts in a hass-action event. */
+const actionOf = (listener: Parameters<typeof eventDetail>[0], n = 0) =>
+  eventDetail(listener, n) as { config: ActionTarget; action: string };
+
+/** A listener for the card's events. */
+const listen = () => vi.fn<(ev: Event) => void>();
+
 afterEach(() => {
   document.body.innerHTML = '';
   vi.useRealTimers();
@@ -35,7 +43,7 @@ describe('room-card-pro', () => {
   it('renders an area with sensors, round buttons, bubble and active alerts', async () => {
     const card = await mount({ area: 'living_room' });
     expect($(card, '.name')?.textContent).toBe('Living room');
-    const sensors = $$(card, '.sensor').map((s) => s.textContent?.trim());
+    const sensors = $$(card, '.sensor').map((s) => s.textContent.trim());
     expect(sensors).toEqual(['21.5 °C', '45 %']);
     expect($$(card, '.secondary .sensors')).toHaveLength(1);
     expect(($(card, '.bubble .room-icon') as unknown as { icon: string }).icon).toBe('mdi:sofa');
@@ -74,22 +82,22 @@ describe('room-card-pro', () => {
       temperature_sensor: 'sensor.temp',
     });
     const [fan, ghost] = $$(card, '.button');
-    expect(fan.classList.contains('unavailable')).toBe(true);
-    expect(fan.getAttribute('aria-label')).toBe('Fan plug: Unavailable');
-    expect(fan.hasAttribute('aria-pressed')).toBe(false);
-    expect(ghost.classList.contains('missing')).toBe(true);
-    expect(ghost.title).toBe('Entity not found: light.ghost');
+    expect(fan!.classList.contains('unavailable')).toBe(true);
+    expect(fan!.getAttribute('aria-label')).toBe('Fan plug: Unavailable');
+    expect(fan!.hasAttribute('aria-pressed')).toBe(false);
+    expect(ghost!.classList.contains('missing')).toBe(true);
+    expect(ghost!.title).toBe('Entity not found: light.ghost');
     expect($$(card, '.sensor')).toHaveLength(1);
 
     card.hass = withState(card.hass!, 'sensor.temp', 'unknown');
     await card.updateComplete;
-    expect($(card, '.sensor')?.textContent?.trim()).toBe('—');
+    expect($(card, '.sensor')?.textContent.trim()).toBe('—');
     expect($(card, '.sensor')?.title).toBe('Temperature: Unavailable');
   });
 
   it('warns when the area does not exist', async () => {
     const card = await mount({ area: 'attic' });
-    expect($(card, '.warning')?.textContent?.trim()).toBe('Area not found: attic');
+    expect($(card, '.warning')?.textContent.trim()).toBe('Area not found: attic');
   });
 
   it('uses custom icons and labels buttons with name and state', async () => {
@@ -100,19 +108,19 @@ describe('room-card-pro', () => {
       sensors: ['sensor.co2'],
     });
     const [light, tv] = $$(card, '.button');
-    expect((light.querySelector('ha-icon') as unknown as { icon: string }).icon).toBe(
+    expect((light!.querySelector('ha-icon') as unknown as { icon: string }).icon).toBe(
       'mdi:ceiling-light',
     );
-    expect(light.getAttribute('aria-label')).toBe('Ceiling: on');
-    expect(tv.querySelector('ha-state-icon')).not.toBeNull();
+    expect(light!.getAttribute('aria-label')).toBe('Ceiling: on');
+    expect(tv!.querySelector('ha-state-icon')).not.toBeNull();
     expect(($(card, '.alert ha-icon') as unknown as { icon: string }).icon).toBe('mdi:window-open');
     expect($(card, '.sensor')?.textContent).toBe('612 ppm');
   });
 
   it('flows up to five sensors in one block', async () => {
     const hass = makeHass();
-    hass.states['sensor.lux'] = { ...hass.states['sensor.co2'], entity_id: 'sensor.lux' };
-    hass.states['sensor.noise'] = { ...hass.states['sensor.co2'], entity_id: 'sensor.noise' };
+    hass.states['sensor.lux'] = { ...stateOf(hass, 'sensor.co2'), entity_id: 'sensor.lux' };
+    hass.states['sensor.noise'] = { ...stateOf(hass, 'sensor.co2'), entity_id: 'sensor.noise' };
     const card = await mount(
       {
         name: 'Den',
@@ -142,7 +150,7 @@ describe('room-card-pro', () => {
     const labels = () => $$(card, '.alert').map((a) => a.getAttribute('aria-label'));
     // The always-shown alert takes the first place; the open window follows.
     expect(labels()).toEqual(['Alert: Update', 'Alert: Window']);
-    expect($$(card, '.alert')[1].classList.contains('error')).toBe(true);
+    expect(at($$(card, '.alert'), 1).classList.contains('error')).toBe(true);
 
     card.hass = withState(card.hass!, 'binary_sensor.window', 'off');
     await card.updateComplete;
@@ -168,20 +176,20 @@ describe('room-card-pro', () => {
       entities: [{ entity: 'light.ceiling', color: 'purple' }, 'light.lamp'],
     });
     const [custom, plain] = $$(card, '.button');
-    expect(custom.getAttribute('style')).toContain('--rcp-button-on:var(--purple-color)');
-    expect(plain.getAttribute('style')).toContain('--state-light-active-color');
+    expect(custom!.getAttribute('style')).toContain('--rcp-button-on:var(--purple-color)');
+    expect(plain!.getAttribute('style')).toContain('--state-light-active-color');
   });
 
   it('dims unavailable alerts and only colors active danger alerts', async () => {
     const hass = makeHass();
     hass.states['binary_sensor.smoke'] = {
-      ...hass.states['binary_sensor.window'],
+      ...stateOf(hass, 'binary_sensor.window'),
       entity_id: 'binary_sensor.smoke',
       state: 'off',
       attributes: { friendly_name: 'Smoke', device_class: 'smoke' },
     };
     hass.states['binary_sensor.window'] = {
-      ...hass.states['binary_sensor.window'],
+      ...stateOf(hass, 'binary_sensor.window'),
       state: 'unavailable',
     };
     const card = await mount(
@@ -192,22 +200,22 @@ describe('room-card-pro', () => {
       hass,
     );
     const [smoke, window, gone] = $$(card, '.alert');
-    expect(smoke.classList.contains('error')).toBe(false);
-    expect(window.classList.contains('unavailable')).toBe(true);
-    expect(window.getAttribute('aria-label')).toBe('Window: Unavailable');
-    expect(gone.getAttribute('aria-label')).toBe('binary_sensor.gone: Unavailable');
+    expect(smoke!.classList.contains('error')).toBe(false);
+    expect(window!.classList.contains('unavailable')).toBe(true);
+    expect(window!.getAttribute('aria-label')).toBe('Window: Unavailable');
+    expect(gone!.getAttribute('aria-label')).toBe('binary_sensor.gone: Unavailable');
   });
 
   it('places alerts on the ring in list order, from the left', async () => {
     const hass = makeHass();
     const ids = Array.from({ length: 5 }, (_, i) => `binary_sensor.door_${i}`);
     ids.forEach(
-      (id) => (hass.states[id] = { ...hass.states['binary_sensor.window'], entity_id: id }),
+      (id) => (hass.states[id] = { ...stateOf(hass, 'binary_sensor.window'), entity_id: id }),
     );
     const card = await mount({ name: 'Den', alerts: ['binary_sensor.motion', ...ids] }, hass);
     const badges = $$(card, '.status .alert');
     expect(badges).toHaveLength(6);
-    expect(badges[0].getAttribute('aria-label')).toBe('Motion: off');
+    expect(at(badges, 0).getAttribute('aria-label')).toBe('Motion: off');
     expect(badges.map((b) => [parseFloat(b.style.left), parseFloat(b.style.top)])).toEqual(
       alertRingPositions(6).map((p) => [p.x, p.y]),
     );
@@ -218,7 +226,7 @@ describe('room-card-pro', () => {
     const hass = makeHass();
     for (const id of ['leak', 'door', 'light', 'quiet', 'smoke']) {
       hass.states[`binary_sensor.${id}`] = {
-        ...hass.states['binary_sensor.window'],
+        ...stateOf(hass, 'binary_sensor.window'),
         entity_id: `binary_sensor.${id}`,
         state: id === 'quiet' ? 'off' : 'on',
         attributes: {
@@ -247,10 +255,10 @@ describe('room-card-pro', () => {
     // Window: no severity (room color). Quiet: an error, but off, so dimmed.
     // Smoke with 'none': not an error, but Home Assistant's smoke color.
     expect(levels).toEqual(['', 'error', 'warning', 'info', '', 'state-color']);
-    expect(alerts[5].getAttribute('style')).toContain(
+    expect(at(alerts, 5).getAttribute('style')).toContain(
       '--rcp-state-color:var(--state-binary_sensor-smoke-on-color, var(--state-binary_sensor-active-color, var(--rcp-accent)))',
     );
-    expect(alerts[0].getAttribute('style')).not.toContain('--rcp-state-color');
+    expect(at(alerts, 0).getAttribute('style')).not.toContain('--rcp-state-color');
   });
 
   it('keeps button presses from triggering the card action', async () => {
@@ -259,24 +267,26 @@ describe('room-card-pro', () => {
       area: 'living_room',
       hold_action: { action: 'navigate', navigation_path: '/x' },
     });
-    const listener = vi.fn();
+    const listener = listen();
     card.addEventListener('hass-action', listener);
     const button = $(card, '.button')!;
     button.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
     $(card, '.alert')!.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
     button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     vi.advanceTimersByTime(600);
-    const actions = listener.mock.calls.map((c) => c[0].detail.config.hold_action?.navigation_path);
+    const actions = listener.mock.calls.map(
+      (_, i) => actionOf(listener, i).config.hold_action?.navigation_path,
+    );
     expect(actions).not.toContain('/x');
   });
 
   it('toggles a light on tap via hass-action', async () => {
     const card = await mount({ area: 'living_room' });
-    const listener = vi.fn();
+    const listener = listen();
     card.addEventListener('hass-action', listener);
     $(card, '.button')!.click();
     expect(listener).toHaveBeenCalledOnce();
-    expect(listener.mock.calls[0][0].detail).toEqual({
+    expect(actionOf(listener)).toEqual({
       action: 'tap',
       config: {
         entity: 'light.ceiling',
@@ -289,22 +299,22 @@ describe('room-card-pro', () => {
   it('opens more-info on hold', async () => {
     vi.useFakeTimers();
     const card = await mount({ area: 'living_room' });
-    const listener = vi.fn();
+    const listener = listen();
     card.addEventListener('hass-action', listener);
     const chip = $(card, '.button')!;
     chip.dispatchEvent(new Event('pointerdown'));
     vi.advanceTimersByTime(600);
     chip.click();
     expect(listener).toHaveBeenCalledOnce();
-    expect(listener.mock.calls[0][0].detail.action).toBe('hold');
+    expect(actionOf(listener).action).toBe('hold');
   });
 
   it('opens alert more-info on click', async () => {
     const card = await mount({ area: 'living_room' });
-    const listener = vi.fn();
+    const listener = listen();
     card.addEventListener('hass-action', listener);
     $(card, '.alert')!.click();
-    expect(listener.mock.calls[0][0].detail.config.tap_action).toEqual({ action: 'more-info' });
+    expect(actionOf(listener).config.tap_action).toEqual({ action: 'more-info' });
   });
 
   it('runs card actions from the whole card, with keyboard support', async () => {
@@ -318,14 +328,12 @@ describe('room-card-pro', () => {
     const header = $(card, '.container')!;
     expect(header.getAttribute('role')).toBe('button');
     expect(header.getAttribute('tabindex')).toBe('0');
-    const listener = vi.fn();
+    const listener = listen();
     card.addEventListener('hass-action', listener);
     header.click();
     header.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(listener).toHaveBeenCalledTimes(2);
-    expect(listener.mock.calls[0][0].detail.config.tap_action.navigation_path).toBe(
-      '/lovelace/living',
-    );
+    expect(actionOf(listener).config.tap_action?.navigation_path).toBe('/lovelace/living');
   });
 
   it('uses the latest config for actions after reconfiguring', async () => {
@@ -336,10 +344,10 @@ describe('room-card-pro', () => {
       entities: [{ entity: 'light.ceiling', tap_action: { action: 'more-info' } }],
     });
     await card.updateComplete;
-    const listener = vi.fn();
+    const listener = listen();
     card.addEventListener('hass-action', listener);
     $(card, '.button')!.click();
-    expect(listener.mock.calls[0][0].detail.config.tap_action).toEqual({ action: 'more-info' });
+    expect(actionOf(listener).config.tap_action).toEqual({ action: 'more-info' });
   });
 
   it('skips re-rendering for unrelated state changes', async () => {
@@ -348,7 +356,7 @@ describe('room-card-pro', () => {
     card.hass = withState(card.hass!, 'light.kitchen', 'off');
     await card.updateComplete;
     expect(render).not.toHaveBeenCalled();
-    card.hass = withState(card.hass!, 'light.lamp', 'on');
+    card.hass = withState(card.hass, 'light.lamp', 'on');
     await card.updateComplete;
     expect(render).toHaveBeenCalledOnce();
     expect($$(card, '.button.on')).toHaveLength(3);
@@ -364,9 +372,9 @@ describe('room-card-pro', () => {
 
   it('throws readable config errors', () => {
     const card = document.createElement('room-card-pro');
-    expect(() => card.setConfig({ type: 'custom:room-card-pro' })).toThrow(
-      "Set at least one of 'area', 'name' or 'entities'",
-    );
+    expect(() => {
+      card.setConfig({ type: 'custom:room-card-pro' });
+    }).toThrow("Set at least one of 'area', 'name' or 'entities'");
   });
 
   it('exposes card metadata', () => {

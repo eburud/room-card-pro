@@ -13,6 +13,7 @@ import {
   TOGGLE_DOMAINS,
   UNAVAILABLE_STATES,
 } from './const';
+import { localize } from './localize/localize';
 import type {
   AlertSeverity,
   EntityConfig,
@@ -25,7 +26,21 @@ import type {
 
 const ENTITY_ID_RE = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 
-export class ConfigError extends Error {}
+/**
+ * The dashboard's language for config errors. setConfig runs before the card
+ * gets `hass`, so read the language Home Assistant sets on <html lang>.
+ */
+function pageLanguage(): HomeAssistant {
+  return { states: {}, language: document.documentElement.lang || 'en' };
+}
+
+/** A configuration error with a translated message (`error.<key>` in the language files). */
+export class ConfigError extends Error {
+  constructor(key: string, params: Record<string, string | number> = {}) {
+    super(localize(pageLanguage(), `error.${key}`, params));
+    this.name = 'ConfigError';
+  }
+}
 
 export function computeDomain(entityId: string): string {
   return entityId.slice(0, entityId.indexOf('.'));
@@ -37,26 +52,26 @@ export function normalizeEntity(item: EntityConfigLike): EntityConfig {
 
 function validateEntityList(list: unknown, key: string): void {
   if (list === undefined) return;
-  if (!Array.isArray(list)) throw new ConfigError(`'${key}' must be a list`);
+  if (!Array.isArray(list)) throw new ConfigError('not_a_list', { key });
   list.forEach((item, i) => {
     const id = typeof item === 'string' ? item : (item as EntityConfig | null)?.entity;
     if (typeof id !== 'string' || !ENTITY_ID_RE.test(id)) {
-      throw new ConfigError(`'${key}[${i}]' is not a valid entity id`);
+      throw new ConfigError('invalid_list_item', { key, i });
     }
   });
 }
 
 /** Validates a user config. Throws ConfigError with a readable message. */
 export function validateConfig(config: unknown): RoomCardConfig {
-  if (!config || typeof config !== 'object') throw new ConfigError('Invalid configuration');
+  if (!config || typeof config !== 'object') throw new ConfigError('invalid_config');
   const c = config as RoomCardConfig;
   if (!c.area && !c.name && !c.entities?.length) {
-    throw new ConfigError("Set at least one of 'area', 'name' or 'entities'");
+    throw new ConfigError('missing_target');
   }
   for (const key of ['temperature_sensor', 'humidity_sensor'] as const) {
     const v = c[key];
     if (v !== undefined && (typeof v !== 'string' || !ENTITY_ID_RE.test(v))) {
-      throw new ConfigError(`'${key}' is not a valid entity id`);
+      throw new ConfigError('invalid_entity', { key });
     }
   }
   validateEntityList(c.entities, 'entities');
@@ -66,21 +81,21 @@ export function validateConfig(config: unknown): RoomCardConfig {
     c[key]?.forEach((item, i) => {
       if (typeof item === 'string') return;
       if (item.show !== undefined && !SHOW_OPTIONS.includes(item.show)) {
-        throw new ConfigError(`'${key}[${i}].show' must be always or active`);
+        throw new ConfigError('invalid_show', { key, i });
       }
     });
   }
   c.alerts?.forEach((item, i) => {
     const severity = typeof item === 'string' ? undefined : item.severity;
     if (severity !== undefined && !SEVERITIES.includes(severity)) {
-      throw new ConfigError(`'alerts[${i}].severity' must be error, warning, info or none`);
+      throw new ConfigError('invalid_severity', { i });
     }
   });
   if ((c.entities?.length ?? 0) > MAX_ENTITIES) {
-    throw new ConfigError(`'entities' can have at most ${MAX_ENTITIES} devices`);
+    throw new ConfigError('too_many_devices', { max: MAX_ENTITIES });
   }
   if ((c.alerts?.length ?? 0) > MAX_ALERTS) {
-    throw new ConfigError(`'alerts' can have at most ${MAX_ALERTS} sensors`);
+    throw new ConfigError('too_many_alerts', { max: MAX_ALERTS });
   }
   const sensorCount = orderedSensorIds(
     c.temperature_sensor,
@@ -88,9 +103,7 @@ export function validateConfig(config: unknown): RoomCardConfig {
     entityIdList(c.sensors) ?? [],
   ).length;
   if (sensorCount > MAX_SENSORS) {
-    throw new ConfigError(
-      `At most ${MAX_SENSORS} sensors: 'temperature_sensor', 'humidity_sensor' and 'sensors' together`,
-    );
+    throw new ConfigError('too_many_sensors', { max: MAX_SENSORS });
   }
   return c;
 }
@@ -305,7 +318,9 @@ export function hasRelevantChange(
   if (
     oldHass.locale !== newHass.locale ||
     oldHass.areas !== newHass.areas ||
-    oldHass.entities !== newHass.entities
+    oldHass.entities !== newHass.entities ||
+    // A device moved to another area takes its entities with it.
+    oldHass.devices !== newHass.devices
   ) {
     return true;
   }

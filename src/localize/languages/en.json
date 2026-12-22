@@ -53,5 +53,17 @@
     "show_always": "Always (dimmed while off)",
     "show_active": "Only while on",
     "button_show": "Show"
+  },
+  "error": {
+    "invalid_config": "Invalid configuration",
+    "missing_target": "Set at least one of 'area', 'name' or 'entities'",
+    "invalid_entity": "'{key}' is not a valid entity id",
+    "not_a_list": "'{key}' must be a list",
+    "invalid_list_item": "'{key}[{i}]' is not a valid entity id",
+    "invalid_show": "'{key}[{i}].show' must be always or active",
+    "invalid_severity": "'alerts[{i}].severity' must be error, warning, info or none",
+    "too_many_devices": "'entities' can have at most {max} devices",
+    "too_many_alerts": "'alerts' can have at most {max} sensors",
+    "too_many_sensors": "At most {max} sensors: 'temperature_sensor', 'humidity_sensor' and 'sensors' together"
   }
 }

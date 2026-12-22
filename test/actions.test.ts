@@ -9,7 +9,7 @@ describe('runAction', () => {
     const config = { entity: 'light.a', tap_action: { action: 'toggle' } };
     runAction(node, config, 'tap');
     expect(listener).toHaveBeenCalledOnce();
-    const ev = listener.mock.calls[0][0] as CustomEvent;
+    const ev = listener.mock.calls[0]?.[0] as CustomEvent;
     expect(ev.detail).toEqual({ config, action: 'tap' });
     expect(ev.bubbles && ev.composed).toBe(true);
   });

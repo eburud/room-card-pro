@@ -4,6 +4,22 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.8] - 2026-12-22
+
+### Changed
+
+- Configuration errors are shown in the dashboard language (English,
+  Norwegian, Swedish or Danish).
+- The card redraws when a device moves to another area, not only when
+  entities or areas change.
+- README: new sections on use cases, more examples, how the card updates and
+  known limitations.
+
+### Internal
+
+- Stricter type checking: `noUncheckedIndexedAccess`, and ESLint's strict and
+  stylistic type-aware rules.
+
 ## [1.0.7] - 2026-12-22
 
 ### Added

@@ -4,7 +4,9 @@ import en from './languages/en.json';
 import nb from './languages/nb.json';
 import sv from './languages/sv.json';
 
-type Dict = { [key: string]: string | Dict };
+interface Dict {
+  [key: string]: string | Dict;
+}
 
 const LANGUAGES: Record<string, Dict> = { en, nb, no: nb, nn: nb, sv, da };
 
@@ -28,7 +30,8 @@ export function localize(
   params: Record<string, string | number> = {},
 ): string {
   const lang = languageOf(hass);
-  const dict = LANGUAGES[lang] ?? LANGUAGES[lang.split('-')[0]] ?? en;
+  const base = lang.split('-')[0] ?? lang;
+  const dict = LANGUAGES[lang] ?? LANGUAGES[base] ?? en;
   const text = lookup(dict, key) ?? lookup(en, key) ?? key;
   return text.replace(/\{(\w+)\}/g, (match, name: string) =>
     name in params ? String(params[name]) : match,

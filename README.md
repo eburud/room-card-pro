@@ -70,6 +70,19 @@ Requires Home Assistant 2026.11 or later.
 
 <!-- ha-marketplace:exclude-end -->
 
+## Use cases
+
+- **A room overview.** One tile per room on a home dashboard: the
+  temperature at a glance, the lights you use most, and whether a door or
+  window is open.
+- **A wall tablet.** Large round buttons for the room's own lights and
+  devices, and a tap on the tile to open that room's dashboard.
+- **Leak and smoke monitoring.** Keep leak, smoke and gas sensors out of
+  sight with `show: active`. When one goes off, it appears on the ring in red
+  and pulses.
+- **Quick checks before you leave.** Doors, windows and motion sit dimmed on
+  the ring and light up while they are open or active.
+
 ## Usage
 
 Edit a dashboard, select **Add card**, and pick **Room Card Pro**. The editor
@@ -108,6 +121,67 @@ alerts:
 tap_action:
   action: navigate
   navigation_path: /dashboard-home/living-room
+```
+
+### More examples
+
+A bathroom where the leak sensor shows only while it detects water, and the
+extractor fan only while it runs:
+
+```yaml
+type: custom:room-card-pro
+area: bathroom
+color: cyan
+entities:
+  - light.bathroom_mirror
+  - entity: fan.bathroom_extractor
+    show: active
+alerts:
+  - binary_sensor.bathroom_window
+  - entity: binary_sensor.washer_leak
+    severity: error
+    show: active
+```
+
+Your own order, with humidity before temperature and the CO₂ level first:
+
+```yaml
+type: custom:room-card-pro
+area: bedroom
+sensors:
+  - sensor.bedroom_co2
+  - sensor.bedroom_humidity
+  - sensor.bedroom_temperature
+```
+
+Only the area's alerts, with your own buttons and no sensors:
+
+```yaml
+type: custom:room-card-pro
+area: hallway
+auto_sensors: false
+entities:
+  - light.hallway
+  - lock.front_door
+alerts:
+  - entity: binary_sensor.front_door
+    severity: warning
+  - entity: binary_sensor.hallway_motion
+    severity: info
+```
+
+A card without an area, for a group of devices:
+
+```yaml
+type: custom:room-card-pro
+name: Garden
+icon: mdi:flower
+color: green
+entities:
+  - switch.garden_lights
+  - switch.irrigation
+  - entity: switch.pond_pump
+    show: active
 ```
 
 ### Options
@@ -226,6 +300,32 @@ A device that is on uses Home Assistant's state color for its domain, such as
 The card is designed for sections dashboards, where it takes half the width and
 three rows by default. It needs at least three rows to fit four buttons. You
 can make it larger in the dashboard editor.
+
+## How the card updates
+
+The card does not poll. Home Assistant sends the dashboard every state change,
+and the card redraws only when one of its own devices, sensors or alerts
+changes, or when areas, devices or entities are renamed, moved or removed. A
+card that picks up devices from its area therefore shows a device you add to
+the area right away, without editing the card. Changes appear as fast as Home
+Assistant reports them, usually within a second.
+
+## Known limitations
+
+- **Four buttons, six alerts, six sensors.** A card can have at most four
+  device buttons, six alerts and six sensors, counting temperature and
+  humidity. A longer list is a configuration error. From an area, the first
+  ones are used.
+- **Two sensor lines.** On a narrow card, sensors that do not fit on two lines
+  are hidden.
+- **Area ID, not name.** `area` needs the area ID, such as `living_room`.
+- **Editor sections need a list.** The per-button and per-alert sections in
+  the visual editor appear only for devices and alerts you list. If the card
+  takes them from the area, pick them in the list first.
+- **At least three rows.** In sections dashboards the card needs three rows
+  to fit four buttons.
+- **Alerts are binary sensors.** Only `binary_sensor` entities can be alerts,
+  and an alert counts as on only when its state is `on`.
 
 ## Removal
 

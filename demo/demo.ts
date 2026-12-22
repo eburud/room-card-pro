@@ -3,6 +3,7 @@
  * Run `npm run dev` and open /demo/.
  */
 import * as mdi from '@mdi/js';
+import type { ActionKind, ActionTarget } from '../src/actions';
 import '../src/room-card-pro';
 import type { HassEntity, HomeAssistant, RoomCardConfig } from '../src/types';
 
@@ -39,9 +40,12 @@ customElements.define(
   'ha-state-icon',
   class extends StubIcon {
     set stateObj(s: HassEntity) {
-      this.draw(s.attributes.icon ?? ICONS[s.entity_id.split('.')[0]] ?? 'mdi:circle');
+      const domain = s.entity_id.split('.')[0] ?? '';
+      this.draw(s.attributes.icon ?? ICONS[domain] ?? 'mdi:circle');
     }
-    set hass(_h: unknown) {}
+    set hass(_h: unknown) {
+      // The stub draws from stateObj alone.
+    }
   },
 );
 customElements.define(
@@ -208,11 +212,13 @@ const cards = configs.map((config) => {
 
 // Emulate Home Assistant's action handler so taps toggle in the demo.
 document.addEventListener('hass-action', (ev) => {
-  const { config, action } = (ev as CustomEvent).detail;
+  const { config, action } = (ev as CustomEvent<{ config: ActionTarget; action: ActionKind }>)
+    .detail;
   const act = config[`${action}_action`]?.action;
-  if (act !== 'toggle' || !config.entity) return;
-  const cur = hass.states[config.entity];
+  const id = config.entity;
+  const cur = id ? hass.states[id] : undefined;
+  if (act !== 'toggle' || !id || !cur) return;
   const next = cur.state === 'on' ? 'off' : 'on';
-  hass = { ...hass, states: { ...hass.states, [config.entity]: { ...cur, state: next } } };
+  hass = { ...hass, states: { ...hass.states, [id]: { ...cur, state: next } } };
   cards.forEach((c) => (c.hass = hass));
 });

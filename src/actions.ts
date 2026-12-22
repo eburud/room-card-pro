@@ -10,7 +10,7 @@ export interface ActionTarget {
   double_tap_action?: ActionConfig;
 }
 
-export function fireEvent<T>(node: EventTarget, type: string, detail: T): void {
+export function fireEvent(node: EventTarget, type: string, detail: unknown): void {
   node.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
 }
 
