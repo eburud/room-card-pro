@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.14] - 2026-12-22
+
 ### Added
 
 - `invert: true` on an alert or button swaps its look: highlighted while off,
