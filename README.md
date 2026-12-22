@@ -41,7 +41,7 @@ room's devices.
 - **Fast.** The card only redraws when one of its own entities changes.
 - **Works in sections and masonry dashboards**, with keyboard and screen-reader
   support, and respects reduced-motion settings.
-- **Translated** into English and Norwegian (Bokmål).
+- **Translated** into English, Norwegian (Bokmål), Swedish and Danish.
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -112,42 +112,40 @@ tap_action:
 
 ### Options
 
-| Option               | Type             | Default                   | Description                                                                                                                                                                                                                                                                                                                                                           |
-| -------------------- | ---------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`               | string           | **required**              | `custom:room-card-pro`                                                                                                                                                                                                                                                                                                                                                |
-| `area`               | string           |                           | Area ID. Supplies the name, icon, devices, sensors and alerts unless you set them.                                                                                                                                                                                                                                                                                    |
-| `name`               | string           | Area name                 | Card title.                                                                                                                                                                                                                                                                                                                                                           |
-| `icon`               | string           | Area icon or `mdi:home`   | Room icon.                                                                                                                                                                                                                                                                                                                                                            |
-| `color`              | string           | `amber`                   | Room color for the name, circle and icons: a Home Assistant color name (`blue`, `deep-purple`, ...) or any CSS color.                                                                                                                                                                                                                                                 |
-| `temperature_sensor` | string           | First temperature sensor  | Temperature sensor entity.                                                                                                                                                                                                                                                                                                                                            |
-| `humidity_sensor`    | string           | First humidity sensor     | Humidity sensor entity.                                                                                                                                                                                                                                                                                                                                               |
-| `sensors`            | list             |                           | Extra sensors under the name, for example CO₂ or light level, in list order. They fill the first line before the second, and a card has at most six sensors in all, counting `temperature_sensor` and `humidity_sensor`. Those two come first, unless you also list them here: then they take that place. On a narrow card, what does not fit on two lines is hidden. |
-| `entities`           | list             | Devices in the area       | Device buttons from top to bottom, at most four. Each item is an entity ID or an [entity object](#entity-object). From an area, the first four are used.                                                                                                                                                                                                              |
-| `alerts`             | list             | Alert sensors in the area | Binary sensors shown as icons on a ring around the room icon, from left to right in list order, at most six. Dimmed while off, highlighted while `on`, in the color of their [severity](#alert-severity). Items can be entity IDs or [entity objects](#entity-object). From an area, the first six are used.                                                          |
-| `auto_devices`       | boolean          | `true`                    | Add the area's devices when `entities` is not set.                                                                                                                                                                                                                                                                                                                    |
-| `auto_sensors`       | boolean          | `true`                    | Add the area's temperature and humidity sensors when `temperature_sensor` or `humidity_sensor` is not set.                                                                                                                                                                                                                                                            |
-| `auto_alerts`        | boolean          | `true`                    | Add the area's alert sensors when `alerts` is not set.                                                                                                                                                                                                                                                                                                                |
-| `highlight_active`   | boolean          | `true`                    | Make the circle stronger while any device is on.                                                                                                                                                                                                                                                                                                                      |
-| `tap_action`         | [action][action] | `none`                    | Action when the card is tapped (outside the buttons).                                                                                                                                                                                                                                                                                                                 |
-| `hold_action`        | [action][action] | `none`                    | Action when the card is held.                                                                                                                                                                                                                                                                                                                                         |
-| `double_tap_action`  | [action][action] | `none`                    | Action when the card is double-tapped.                                                                                                                                                                                                                                                                                                                                |
-
-`auto_entities: false` from older versions still turns off all three. The
-visual editor replaces it with the three settings when you save.
+| Option               | Type             | Default                   | Description                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------- | ---------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`               | string           | **required**              | `custom:room-card-pro`                                                                                                                                                                                                                                                                                                                                                                             |
+| `area`               | string           |                           | Area ID. Supplies the name, icon, devices, sensors and alerts unless you set them.                                                                                                                                                                                                                                                                                                                 |
+| `name`               | string           | Area name                 | Card title.                                                                                                                                                                                                                                                                                                                                                                                        |
+| `icon`               | string           | Area icon or `mdi:home`   | Room icon.                                                                                                                                                                                                                                                                                                                                                                                         |
+| `color`              | string           | `amber`                   | Room color for the name, circle and icons: a Home Assistant color name (`blue`, `deep-purple`, ...) or any CSS color.                                                                                                                                                                                                                                                                              |
+| `temperature_sensor` | string           | First temperature sensor  | Temperature sensor entity.                                                                                                                                                                                                                                                                                                                                                                         |
+| `humidity_sensor`    | string           | First humidity sensor     | Humidity sensor entity.                                                                                                                                                                                                                                                                                                                                                                            |
+| `sensors`            | list             |                           | Extra sensors under the name, for example CO₂ or light level, in list order. They fill the first line before the second, and a card has at most six sensors in all, counting `temperature_sensor` and `humidity_sensor`. Those two come first, unless you also list them here: then they take that place. On a narrow card, what does not fit on two lines is hidden.                              |
+| `entities`           | list             | Devices in the area       | Device buttons from top to bottom, at most four. Each item is an entity ID or an [entity object](#entity-object). From an area, the first four are used.                                                                                                                                                                                                                                           |
+| `alerts`             | list             | Alert sensors in the area | Binary sensors shown as icons on a ring around the room icon, from left to right in list order, at most six. Dimmed while off, highlighted while `on`, in the color of their [severity](#alert-severity). Set [`show: active`](#when-an-alert-or-button-shows) to show one only while it is on. Items can be entity IDs or [entity objects](#entity-object). From an area, the first six are used. |
+| `auto_devices`       | boolean          | `true`                    | Add the area's devices when `entities` is not set.                                                                                                                                                                                                                                                                                                                                                 |
+| `auto_sensors`       | boolean          | `true`                    | Add the area's temperature and humidity sensors when `temperature_sensor` or `humidity_sensor` is not set.                                                                                                                                                                                                                                                                                         |
+| `auto_alerts`        | boolean          | `true`                    | Add the area's alert sensors when `alerts` is not set.                                                                                                                                                                                                                                                                                                                                             |
+| `highlight_active`   | boolean          | `true`                    | Make the circle stronger while any device is on.                                                                                                                                                                                                                                                                                                                                                   |
+| `tap_action`         | [action][action] | `none`                    | Action when the card is tapped (outside the buttons).                                                                                                                                                                                                                                                                                                                                              |
+| `hold_action`        | [action][action] | `none`                    | Action when the card is held.                                                                                                                                                                                                                                                                                                                                                                      |
+| `double_tap_action`  | [action][action] | `none`                    | Action when the card is double-tapped.                                                                                                                                                                                                                                                                                                                                                             |
 
 The `area` option needs the area ID, not its name. You can find it in the area's URL under **Settings** > **Areas, labels & zones**.
 
 #### Entity object
 
-| Option              | Type             | Default                                    | Description                                                          |
-| ------------------- | ---------------- | ------------------------------------------ | -------------------------------------------------------------------- |
-| `entity`            | string           | **required**                               | Entity ID.                                                           |
-| `name`              | string           | Friendly name                              | Button tooltip and screen-reader label.                              |
-| `icon`              | string           | State icon                                 | Button icon.                                                         |
-| `color`             | string           | State color of the domain                  | Button color while on: a Home Assistant color name or any CSS color. |
-| `tap_action`        | [action][action] | `toggle`, or `more-info` if not toggleable | Action on tap.                                                       |
-| `hold_action`       | [action][action] | `more-info`                                | Action on hold.                                                      |
-| `double_tap_action` | [action][action] | `none`                                     | Action on double-tap.                                                |
+| Option              | Type             | Default                                    | Description                                                                                                                 |
+| ------------------- | ---------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `entity`            | string           | **required**                               | Entity ID.                                                                                                                  |
+| `name`              | string           | Friendly name                              | Button tooltip and screen-reader label.                                                                                     |
+| `icon`              | string           | State icon                                 | Button icon.                                                                                                                |
+| `color`             | string           | State color of the domain                  | Button color while on: a Home Assistant color name or any CSS color.                                                        |
+| `show`              | string           | `always`                                   | `active` shows the button only while the device is on. See [When an alert or button shows](#when-an-alert-or-button-shows). |
+| `tap_action`        | [action][action] | `toggle`, or `more-info` if not toggleable | Action on tap.                                                                                                              |
+| `hold_action`       | [action][action] | `more-info`                                | Action on hold.                                                                                                             |
+| `double_tap_action` | [action][action] | `none`                                     | Action on double-tap.                                                                                                       |
 
 #### Alert severity
 
@@ -164,14 +162,33 @@ Without `severity`, leak, smoke, gas, carbon monoxide, problem and safety
 sensors are errors, and other alerts use the room color. The pulse stops if
 the device asks for reduced motion.
 
+#### When an alert or button shows
+
+By default an alert is always on the ring, dimmed while it is off, and a
+device button is always in the column. Set `show: active` to show one only
+while it is on: an alert, for example a leak or smoke sensor that should stay
+out of sight until something happens (this works with every severity), or a
+device button, for example a fan that only matters while it runs. A device is
+on while it is not off, closed, idle, standby, paused, locked, docked,
+unavailable or unknown.
+
+Alerts and buttons shown always take the first places, in list order, so they
+never move. Those shown only while on fill the places after them as they turn
+on.
+
 ```yaml
 alerts:
-  - entity: binary_sensor.washer_leak
-    severity: error
   - entity: binary_sensor.window
     severity: warning
   - entity: binary_sensor.motion
     severity: info
+  - entity: binary_sensor.washer_leak
+    severity: error
+    show: active
+entities:
+  - light.ceiling
+  - entity: fan.extractor
+    show: active
 ```
 
 What the area adds automatically:

@@ -144,11 +144,15 @@ const configs: RoomCardConfig[] = [
     color: 'cyan',
     temperature_sensor: 'sensor.bathroom_temperature',
     humidity_sensor: 'sensor.bathroom_humidity',
-    entities: ['light.bathroom_mirror', 'switch.towel_rail', 'fan.bathroom_extractor'],
+    entities: [
+      'light.bathroom_mirror',
+      'switch.towel_rail',
+      { entity: 'fan.bathroom_extractor', show: 'active' },
+    ],
     alerts: [
       'binary_sensor.bathroom_presence',
       'binary_sensor.bathroom_window',
-      'binary_sensor.washer_leak',
+      { entity: 'binary_sensor.washer_leak', show: 'active' },
     ],
   },
   {
@@ -188,8 +192,8 @@ const configs: RoomCardConfig[] = [
     alerts: [
       'binary_sensor.kitchen_motion',
       'binary_sensor.kitchen_window',
-      'binary_sensor.sink_leak',
-      'binary_sensor.kitchen_smoke',
+      { entity: 'binary_sensor.sink_leak', show: 'active' },
+      { entity: 'binary_sensor.kitchen_smoke', show: 'active' },
     ],
   },
 ];

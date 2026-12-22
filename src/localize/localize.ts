@@ -1,10 +1,12 @@
 import type { HomeAssistant } from '../types';
+import da from './languages/da.json';
 import en from './languages/en.json';
 import nb from './languages/nb.json';
+import sv from './languages/sv.json';
 
 type Dict = { [key: string]: string | Dict };
 
-const LANGUAGES: Record<string, Dict> = { en, nb, no: nb, nn: nb };
+const LANGUAGES: Record<string, Dict> = { en, nb, no: nb, nn: nb, sv, da };
 
 function lookup(dict: Dict, key: string): string | undefined {
   let node: string | Dict | undefined = dict;

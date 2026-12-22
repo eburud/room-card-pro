@@ -26,8 +26,8 @@
     "section_interactions": "Interaksjoner",
     "helper": {
       "sensors": "Dra for å endre rekkefølgen. Temperatur og fuktighet kommer først, med mindre du også legger dem til her: da får de den plassen.",
-      "entities": "Opptil fire knapper, ovenfra og ned. Dra for å endre rekkefølgen. Åpne en knapp nedenfor for å velge navn, ikon, farge og handlinger.",
-      "alerts": "Opptil seks ikoner rundt romikonet, fra venstre mot høyre. Dra for å endre rekkefølgen. Åpne et varsel nedenfor for å velge alvorlighet, navn, ikon og handling."
+      "entities": "Opptil fire knapper, ovenfra og ned. Dra for å endre rekkefølgen. Knapper som alltid vises kommer først; de som bare vises når de er på, fyller plassene under dem. Åpne en knapp nedenfor for å velge navn, ikon, farge, når den vises og handlinger.",
+      "alerts": "Opptil seks ikoner rundt romikonet, fra venstre mot høyre. Dra for å endre rekkefølgen. Varsler som alltid vises kommer først; de som bare vises når de er på, fyller plassene etter dem. Åpne et varsel nedenfor for å velge alvorlighet, når det vises, navn, ikon og handling."
     },
     "button_title": "Knapp {n}: {name}",
     "button_name": "Navn",
@@ -48,6 +48,10 @@
     "auto_devices": "Legg til enheter fra området",
     "auto_sensors": "Legg til temperatur- og fuktighetssensorer fra området",
     "auto_alerts": "Legg til varsler fra området",
-    "severity_none": "Ingen: ikonets egen farge"
+    "severity_none": "Ingen: ikonets egen farge",
+    "alert_show": "Vis",
+    "show_always": "Alltid (dempet når av)",
+    "show_active": "Bare når på",
+    "button_show": "Vis"
   }
 }

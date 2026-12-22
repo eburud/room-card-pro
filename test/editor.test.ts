@@ -55,13 +55,12 @@ describe('editor data mapping', () => {
     expect(next).toEqual({ ...base, auto_alerts: false });
   });
 
-  it('turns the older auto_entities into the three settings', () => {
-    const previous = { ...base, auto_entities: false };
+  it('shows turned-off area settings and saves only those', () => {
+    const previous = { ...base, auto_devices: false, auto_alerts: false };
     const data = toFormData(previous);
-    expect(data).toMatchObject({ auto_devices: false, auto_sensors: false, auto_alerts: false });
-    expect(data).not.toHaveProperty('auto_entities');
-    const next = fromFormData(previous, { ...data, auto_sensors: true });
-    expect(next).toEqual({ ...base, auto_devices: false, auto_alerts: false });
+    expect(data).toMatchObject({ auto_devices: false, auto_sensors: true, auto_alerts: false });
+    const next = fromFormData(previous, { ...data, auto_alerts: true });
+    expect(next).toEqual({ ...base, auto_devices: false });
   });
 
   it('places each area setting in its own section', () => {
@@ -93,6 +92,7 @@ describe('editor data mapping', () => {
       'name',
       'icon',
       'color',
+      'show',
       'tap_action',
       'hold_action',
       'double_tap_action',
@@ -164,22 +164,30 @@ describe('editor data mapping', () => {
     ]);
 
     const data = toFormData(config);
-    expect(data[`${ALERT_PREFIX}binary_sensor.window`]).toMatchObject({ severity: 'auto' });
+    expect(data[`${ALERT_PREFIX}binary_sensor.window`]).toMatchObject({
+      severity: 'auto',
+      show: 'always',
+    });
     expect(data[`${ALERT_PREFIX}binary_sensor.motion`]).toMatchObject({ severity: 'info' });
     const next = fromFormData(config, {
       ...data,
-      [`${ALERT_PREFIX}binary_sensor.window`]: { severity: 'error' },
-      [`${ALERT_PREFIX}binary_sensor.motion`]: { severity: 'auto' },
+      [`${ALERT_PREFIX}binary_sensor.window`]: { severity: 'error', show: 'active' },
+      [`${ALERT_PREFIX}binary_sensor.motion`]: { severity: 'auto', show: 'always' },
     });
     expect(next.alerts).toEqual([
-      { entity: 'binary_sensor.window', severity: 'error' },
+      { entity: 'binary_sensor.window', severity: 'error', show: 'active' },
       'binary_sensor.motion',
     ]);
+    const show = (sections[0].schema as Schema[]).find((f) => f.name === 'show') as {
+      selector: { select: { options: { value: string }[] } };
+    };
+    expect(show.selector.select.options.map((o) => o.value)).toEqual(['always', 'active']);
     expect(Object.keys(next).some((k) => k.startsWith(ALERT_PREFIX))).toBe(false);
   });
 
   it('keeps button settings with their entity when the list is reordered', () => {
     const previous = { ...base, entities: [{ entity: 'light.a', icon: 'mdi:lamp' }, 'light.b'] };
+    expect(toFormData(previous)[`${BUTTON_PREFIX}light.b`]).toMatchObject({ show: 'always' });
     const next = fromFormData(previous, {
       ...toFormData(previous),
       entities: ['light.b', 'light.a', 'light.c'],

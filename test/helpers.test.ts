@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   alertRingPositions,
   stateColor,
+  visibleAlerts,
+  visibleButtons,
   areaEntityIds,
   computeDomain,
   entityIdList,
@@ -44,6 +46,14 @@ describe('validateConfig', () => {
         alerts: ['binary_sensor.a', { entity: 'binary_sensor.b', severity: 'red' }],
       },
       "'alerts[1].severity' must be error, warning, info or none",
+    ],
+    [
+      { type: 'x', name: 'A', alerts: [{ entity: 'binary_sensor.b', show: 'sometimes' }] },
+      "'alerts[0].show' must be always or active",
+    ],
+    [
+      { type: 'x', name: 'A', entities: [{ entity: 'light.a', show: 'never' }] },
+      "'entities[0].show' must be always or active",
     ],
   ])('rejects %j', (config, message) => {
     expect(() => validateConfig(config)).toThrow(message);
@@ -166,15 +176,6 @@ describe('resolveRoom', () => {
     });
   });
 
-  it('disables all discovery with the older auto_entities: false', () => {
-    const room = resolveRoom(makeHass(), {
-      type: 'x',
-      area: 'living_room',
-      auto_entities: false,
-    });
-    expect(room).toMatchObject({ entities: [], alerts: [], temperature: undefined });
-  });
-
   it('turns devices, sensors and alerts from the area off separately', () => {
     const hass = makeHass();
     const area = { type: 'x', area: 'living_room' };
@@ -202,9 +203,13 @@ describe('resolveRoom', () => {
       alerts: [],
       temperature: 'sensor.temp',
     });
-    // A new setting wins over the older one.
-    const onlyAlerts = resolveRoom(hass, { ...area, auto_entities: false, auto_alerts: true });
-    expect(onlyAlerts).toMatchObject({ entities: [], alerts: full.alerts, temperature: undefined });
+    const none = resolveRoom(hass, {
+      ...area,
+      auto_devices: false,
+      auto_sensors: false,
+      auto_alerts: false,
+    });
+    expect(none).toMatchObject({ entities: [], alerts: [], temperature: undefined });
   });
 
   it('falls back to area id, then default icon', () => {
@@ -339,6 +344,39 @@ describe('layout limits', () => {
       'sensor.battery',
       'light.lamp',
       'switch.fan',
+    ]);
+  });
+
+  it('puts alerts shown always first, then those shown only while on', () => {
+    const hass = makeHass();
+    // window is on, motion is off.
+    const alerts = [
+      { entity: 'binary_sensor.window', show: 'active' as const },
+      { entity: 'binary_sensor.motion', show: 'active' as const },
+      { entity: 'binary_sensor.update' },
+      { entity: 'binary_sensor.motion', show: 'always' as const },
+    ];
+    expect(visibleAlerts(hass, alerts).map((a) => [a.entity, a.show])).toEqual([
+      ['binary_sensor.update', undefined],
+      ['binary_sensor.motion', 'always'],
+      ['binary_sensor.window', 'active'],
+    ]);
+    const many = Array.from({ length: 6 }, () => ({ entity: 'binary_sensor.motion' }));
+    expect(visibleAlerts(hass, [...many, alerts[0]])).toHaveLength(6);
+  });
+
+  it('puts buttons shown always first, then devices shown only while on', () => {
+    const hass = makeHass();
+    // ceiling is on, lamp is off, tv is playing, fan is unavailable.
+    const entities = [
+      { entity: 'media_player.tv', show: 'active' as const },
+      { entity: 'light.lamp', show: 'active' as const },
+      { entity: 'switch.fan', show: 'active' as const },
+      { entity: 'light.ceiling' },
+    ];
+    expect(visibleButtons(hass, entities).map((e) => e.entity)).toEqual([
+      'light.ceiling',
+      'media_player.tv',
     ]);
   });
 

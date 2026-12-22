@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { languageOf, localize } from '../src/localize/localize';
+import da from '../src/localize/languages/da.json';
 import en from '../src/localize/languages/en.json';
 import nb from '../src/localize/languages/nb.json';
+import sv from '../src/localize/languages/sv.json';
 import { makeHass } from './fixtures';
 
 function keys(obj: object, prefix = ''): string[] {
@@ -34,7 +36,22 @@ describe('localize', () => {
     expect(languageOf(undefined)).toBe('en');
   });
 
-  it('every language has every English key', () => {
-    expect(keys(nb).sort()).toEqual(keys(en).sort());
+  it.each([
+    ['nb', nb],
+    ['sv', sv],
+    ['da', da],
+  ])('%s has every English key', (_lang, dict) => {
+    expect(keys(dict).sort()).toEqual(keys(en).sort());
+  });
+
+  it('translates Swedish and Danish, with regional codes', () => {
+    expect(localize(makeHass({ locale: { language: 'sv' } }), 'card.alert')).toBe('Larm');
+    expect(localize(makeHass({ locale: { language: 'sv-SE' } }), 'editor.section_alerts')).toBe(
+      'Larm',
+    );
+    expect(
+      localize(makeHass({ locale: { language: 'da' } }), 'card.no_area', { area: 'loft' }),
+    ).toBe('Området blev ikke fundet: loft');
+    expect(localize(makeHass({ locale: { language: 'da-DK' } }), 'card.alert')).toBe('Alarm');
   });
 });

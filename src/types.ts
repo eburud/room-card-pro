@@ -66,6 +66,8 @@ export interface EntityConfig {
    * own state color. Errors also pulse.
    */
   severity?: AlertSeverity;
+  /** `always` (default), or `active` to show the alert or button only while it is on. */
+  show?: 'always' | 'active';
   tap_action?: ActionConfig;
   hold_action?: ActionConfig;
   double_tap_action?: ActionConfig;
@@ -92,8 +94,6 @@ export interface RoomCardConfig {
   auto_sensors?: boolean;
   /** Add the area's alert sensors when `alerts` is not set. */
   auto_alerts?: boolean;
-  /** @deprecated Sets all three of the above; kept for older configs. */
-  auto_entities?: boolean;
   highlight_active?: boolean;
   tap_action?: ActionConfig;
   hold_action?: ActionConfig;

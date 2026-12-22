@@ -126,6 +126,42 @@ describe('room-card-pro', () => {
     expect($$(card, '.sensors .sensor')).toHaveLength(5);
   });
 
+  it('hides alerts shown only while on until they turn on', async () => {
+    const hass = makeHass();
+    const card = await mount(
+      {
+        name: 'Den',
+        alerts: [
+          { entity: 'binary_sensor.window', show: 'active', severity: 'error' },
+          { entity: 'binary_sensor.motion', show: 'active' },
+          'binary_sensor.update',
+        ],
+      },
+      hass,
+    );
+    const labels = () => $$(card, '.alert').map((a) => a.getAttribute('aria-label'));
+    // The always-shown alert takes the first place; the open window follows.
+    expect(labels()).toEqual(['Alert: Update', 'Alert: Window']);
+    expect($$(card, '.alert')[1].classList.contains('error')).toBe(true);
+
+    card.hass = withState(card.hass!, 'binary_sensor.window', 'off');
+    await card.updateComplete;
+    expect(labels()).toEqual(['Alert: Update']);
+  });
+
+  it('hides buttons shown only while on until the device turns on', async () => {
+    const card = await mount({
+      name: 'Den',
+      entities: [{ entity: 'light.lamp', show: 'active' }, 'light.ceiling'],
+    });
+    const labels = () => $$(card, '.button').map((b) => b.getAttribute('aria-label'));
+    expect(labels()).toEqual(['Ceiling: on']);
+
+    card.hass = withState(card.hass!, 'light.lamp', 'on');
+    await card.updateComplete;
+    expect(labels()).toEqual(['Ceiling: on', 'Floor lamp: on']);
+  });
+
   it('uses a button color when one is set', async () => {
     const card = await mount({
       name: 'Den',

@@ -4,6 +4,27 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.7] - 2026-12-22
+
+### Added
+
+- Swedish and Danish translations.
+- New `show` option for an alert: `always` (the default) keeps it on the
+  ring, dimmed while off; `active` shows it only while it is on, for example
+  to keep leak or smoke sensors out of sight until something happens. It
+  works with every severity. Alerts shown always take the first places on
+  the ring, so they never move; the others fill the places after them. Set it
+  in each alert's section in the visual editor.
+- The same `show` option for a device button: `active` shows the button only
+  while the device is on. Buttons shown always keep the top places; the others
+  fill the places below them. Set it in each button's section in the visual
+  editor.
+
+### Removed
+
+- `auto_entities`. Use `auto_devices`, `auto_sensors` and `auto_alerts`
+  instead. A card that still has `auto_entities` ignores it.
+
 ## [1.0.6] - 2026-12-22
 
 ### Changed

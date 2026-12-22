@@ -20,17 +20,41 @@ type ListKey = (typeof LIST_KEYS)[number];
 
 /** Form key of a button's settings section, keyed by entity so it follows reordering. */
 export const BUTTON_PREFIX = 'button__';
-const BUTTON_KEYS = ['name', 'icon', 'color', 'tap_action', 'hold_action', 'double_tap_action'];
+const BUTTON_KEYS = [
+  'name',
+  'icon',
+  'color',
+  'show',
+  'tap_action',
+  'hold_action',
+  'double_tap_action',
+];
 
 /** Form key of an alert's settings section. */
 export const ALERT_PREFIX = 'alert__';
-const ALERT_KEYS = ['name', 'icon', 'severity', 'tap_action'];
+const ALERT_KEYS = ['name', 'icon', 'severity', 'show', 'tap_action'];
 
 /** Per-item sections: the list they belong to, their form prefix and fields. */
 const ITEM_SECTIONS = [
   { list: 'entities', prefix: BUTTON_PREFIX, keys: BUTTON_KEYS },
   { list: 'alerts', prefix: ALERT_PREFIX, keys: ALERT_KEYS },
 ] as const;
+
+/** The "Show" dropdown of an alert or button section. */
+function showSchema(hass: HomeAssistant | undefined): Schema {
+  return {
+    name: 'show',
+    selector: {
+      select: {
+        mode: 'dropdown',
+        options: ['always', 'active'].map((value) => ({
+          value,
+          label: localize(hass, `editor.show_${value}`),
+        })),
+      },
+    },
+  };
+}
 
 /** A collapsible section with one alert's own settings. */
 function alertSchema(hass: HomeAssistant | undefined, id: string, index: number): Schema {
@@ -54,6 +78,7 @@ function alertSchema(hass: HomeAssistant | undefined, id: string, index: number)
           },
         },
       },
+      showSchema(hass),
       {
         type: 'grid',
         name: '',
@@ -85,6 +110,7 @@ function buttonSchema(hass: HomeAssistant | undefined, id: string, index: number
         ],
       },
       { name: 'color', selector: { ui_color: { include_state: true } } },
+      showSchema(hass),
       {
         name: 'tap_action',
         selector: { ui_action: { default_action: isToggleable(id) ? 'toggle' : 'more-info' } },
@@ -196,17 +222,16 @@ export function toFormData(config: RoomCardConfig): Record<string, unknown> {
       (config[list] ?? []).map((item) => {
         const conf = normalizeEntity(item) as unknown as Record<string, unknown>;
         const settings = Object.fromEntries(keys.map((k) => [k, conf[k]]));
+        settings.show ??= 'always';
         if (list === 'alerts') settings.severity ??= 'auto';
         return [`${prefix}${conf.entity as string}`, settings];
       }),
     ),
   );
-  const rest: Partial<RoomCardConfig> = { ...config };
-  delete rest.auto_entities;
   const auto = Object.fromEntries(AUTO_KEYS.map((key) => [key, autoEnabled(config, key)]));
   return {
     highlight_active: true,
-    ...rest,
+    ...config,
     ...auto,
     entities: entityIdList(config.entities),
     alerts: entityIdList(config.alerts),
@@ -216,7 +241,11 @@ export function toFormData(config: RoomCardConfig): Record<string, unknown> {
 }
 
 /** Values that mean "use the default" in a section. */
-const SECTION_DEFAULTS: Record<string, unknown> = { color: 'state', severity: 'auto' };
+const SECTION_DEFAULTS: Record<string, unknown> = {
+  color: 'state',
+  severity: 'auto',
+  show: 'always',
+};
 
 /** Applies a section to its entity, dropping cleared and default values. */
 function applySection(
@@ -248,10 +277,7 @@ export function fromFormData(
   previous: RoomCardConfig,
   value: Record<string, unknown>,
 ): RoomCardConfig {
-  // The three auto_* settings replace auto_entities, which the form never shows.
-  const rest = { ...value };
-  delete rest.auto_entities;
-  const next: Record<string, unknown> = { ...rest, type: previous.type };
+  const next: Record<string, unknown> = { ...value, type: previous.type };
   for (const key of LIST_KEYS) {
     next[key] = mergeEntityList(
       previous[key as ListKey] as EntityConfigLike[] | undefined,

@@ -9,6 +9,7 @@ import {
   NAMED_COLORS,
   OFF_STATES,
   SEVERITIES,
+  SHOW_OPTIONS,
   TOGGLE_DOMAINS,
   UNAVAILABLE_STATES,
 } from './const';
@@ -61,6 +62,14 @@ export function validateConfig(config: unknown): RoomCardConfig {
   validateEntityList(c.entities, 'entities');
   validateEntityList(c.sensors, 'sensors');
   validateEntityList(c.alerts, 'alerts');
+  for (const key of ['entities', 'alerts'] as const) {
+    c[key]?.forEach((item, i) => {
+      if (typeof item === 'string') return;
+      if (item.show !== undefined && !SHOW_OPTIONS.includes(item.show)) {
+        throw new ConfigError(`'${key}[${i}].show' must be always or active`);
+      }
+    });
+  }
   c.alerts?.forEach((item, i) => {
     const severity = typeof item === 'string' ? undefined : item.severity;
     if (severity !== undefined && !SEVERITIES.includes(severity)) {
@@ -141,6 +150,31 @@ export function alertSeverity(
   return DANGER_DEVICE_CLASSES.includes(deviceClass(stateObj) ?? '') ? 'error' : undefined;
 }
 
+/**
+ * Items to show, in order: those shown always come first, in list order, so
+ * they keep their place; then those shown only while on, in list order,
+ * while `isOn` says they are on. At most `max`.
+ */
+function visibleItems(
+  items: EntityConfig[],
+  isOn: (item: EntityConfig) => boolean,
+  max: number,
+): EntityConfig[] {
+  const always = items.filter((item) => item.show !== 'active');
+  const whileOn = items.filter((item) => item.show === 'active' && isOn(item));
+  return [...always, ...whileOn].slice(0, max);
+}
+
+/** The alerts on the ring, at most MAX_ALERTS. An alert is on while its state is 'on'. */
+export function visibleAlerts(hass: HomeAssistant, alerts: EntityConfig[]): EntityConfig[] {
+  return visibleItems(alerts, (a) => hass.states[a.entity]?.state === 'on', MAX_ALERTS);
+}
+
+/** The device buttons, top to bottom, at most MAX_ENTITIES. A device is on while active. */
+export function visibleButtons(hass: HomeAssistant, entities: EntityConfig[]): EntityConfig[] {
+  return visibleItems(entities, (e) => isActive(hass.states[e.entity]), MAX_ENTITIES);
+}
+
 /** Home Assistant's own "on" color for a binary sensor, by device class. */
 export function stateColor(stateObj: HassEntity | undefined): string {
   const active = 'var(--state-binary_sensor-active-color, var(--rcp-accent))';
@@ -202,10 +236,10 @@ export type AutoKey = (typeof AUTO_KEYS)[number];
 
 /**
  * Whether the card adds devices, sensors or alerts from the area. Each has
- * its own setting; older configs set all three with `auto_entities`.
+ * its own setting, on by default.
  */
 export function autoEnabled(config: RoomCardConfig, key: AutoKey): boolean {
-  return config[key] ?? config.auto_entities ?? true;
+  return config[key] ?? true;
 }
 
 /** Resolves config + area registry data into everything the card renders. */

@@ -16,6 +16,8 @@ import {
   isUnavailable,
   resolveColor,
   stateColor,
+  visibleAlerts,
+  visibleButtons,
   resolveRoom,
   trackedEntityIds,
   validateConfig,
@@ -171,7 +173,9 @@ export class RoomCardPro extends LitElement {
                 : nothing
             }
           </div>
-          <div class="buttons">${room.entities.map((e) => this._renderButton(e))}</div>
+          <div class="buttons">
+            ${visibleButtons(hass, room.entities).map((e) => this._renderButton(e))}
+          </div>
         </div>
       </ha-card>
     `;
@@ -200,12 +204,14 @@ export class RoomCardPro extends LitElement {
   }
 
   /**
-   * All alerts as badges on a ring around the room icon, in list order from
-   * the left, at most six. Active ones are highlighted, the rest dimmed.
+   * Alerts as badges on a ring around the room icon, from the left: those
+   * shown always first, then those shown only while on. Active ones are
+   * highlighted, the rest dimmed.
    */
   private _renderAlerts(room: ResolvedRoom): TemplateResult[] {
-    const positions = alertRingPositions(room.alerts.length);
-    return positions.map((pos, i) => this._renderAlert(room.alerts[i], pos));
+    const alerts = visibleAlerts(this.hass!, room.alerts);
+    const positions = alertRingPositions(alerts.length);
+    return positions.map((pos, i) => this._renderAlert(alerts[i], pos));
   }
 
   private _renderAlert(conf: EntityConfig, pos: { x: number; y: number }): TemplateResult {

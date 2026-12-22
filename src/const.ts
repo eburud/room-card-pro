@@ -36,6 +36,9 @@ export const ALERT_DEVICE_CLASSES = [
 /** Alert severities, from most to least severe. */
 export const SEVERITIES = ['error', 'warning', 'info', 'none'] as const;
 
+/** When an alert or button shows: always (dimmed while off), or only while on. */
+export const SHOW_OPTIONS = ['always', 'active'] as const;
+
 /** Alert device classes that default to the 'error' severity. */
 export const DANGER_DEVICE_CLASSES = [
   'moisture',

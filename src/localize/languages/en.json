@@ -26,8 +26,8 @@
     "section_interactions": "Interactions",
     "helper": {
       "sensors": "Drag to change the order. Temperature and humidity come first, unless you add them here too: then they take that place.",
-      "entities": "Up to four buttons, from top to bottom. Drag to change the order. Open a button below to set its name, icon, color and actions.",
-      "alerts": "Up to six icons around the room icon, from left to right. Drag to change the order. Open an alert below to set its severity, name, icon and action."
+      "entities": "Up to four buttons, from top to bottom. Drag to change the order. Buttons shown always come first; those shown only while on fill the places below them. Open a button below to set its name, icon, color, when it shows and its actions.",
+      "alerts": "Up to six icons around the room icon, from left to right. Drag to change the order. Alerts shown always come first; those shown only while on fill the places after them. Open an alert below to set its severity, when it shows, its name, icon and action."
     },
     "button_title": "Button {n}: {name}",
     "button_name": "Name",
@@ -48,6 +48,10 @@
     "auto_devices": "Add devices from the area",
     "auto_sensors": "Add temperature and humidity sensors from the area",
     "auto_alerts": "Add alerts from the area",
-    "severity_none": "None: the icon's own color"
+    "severity_none": "None: the icon's own color",
+    "alert_show": "Show",
+    "show_always": "Always (dimmed while off)",
+    "show_active": "Only while on",
+    "button_show": "Show"
   }
 }
