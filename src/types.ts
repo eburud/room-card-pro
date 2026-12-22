@@ -59,7 +59,6 @@ export interface EntityConfig {
   entity: string;
   name?: string;
   icon?: string;
-  show_state?: boolean;
   tap_action?: ActionConfig;
   hold_action?: ActionConfig;
   double_tap_action?: ActionConfig;
@@ -79,8 +78,6 @@ export interface RoomCardConfig {
   entities?: EntityConfigLike[];
   alerts?: EntityConfigLike[];
   auto_entities?: boolean;
-  show_entity_names?: boolean;
-  show_entity_states?: boolean;
   highlight_active?: boolean;
   tap_action?: ActionConfig;
   hold_action?: ActionConfig;

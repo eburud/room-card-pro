@@ -12,10 +12,10 @@ function keys(obj: object, prefix = ''): string[] {
 
 describe('localize', () => {
   it('translates with parameters', () => {
-    expect(localize(makeHass(), 'card.active_count', { count: 2 })).toBe('2 on');
+    expect(localize(makeHass(), 'card.no_area', { area: 'attic' })).toBe('Area not found: attic');
     expect(
-      localize(makeHass({ locale: { language: 'nb' } }), 'card.active_count', { count: 2 }),
-    ).toBe('2 på');
+      localize(makeHass({ locale: { language: 'nb' } }), 'card.no_area', { area: 'loft' }),
+    ).toBe('Fant ikke området: loft');
   });
 
   it('falls back to base language, English and key', () => {

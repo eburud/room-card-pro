@@ -33,6 +33,16 @@ export const ALERT_DEVICE_CLASSES = [
   'safety',
 ];
 
+/** Alert device classes shown in the danger color instead of the room color. */
+export const DANGER_DEVICE_CLASSES = [
+  'moisture',
+  'smoke',
+  'gas',
+  'carbon_monoxide',
+  'problem',
+  'safety',
+];
+
 /** Domains a tap toggles by default. */
 export const TOGGLE_DOMAINS = [
   'light',

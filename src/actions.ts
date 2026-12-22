@@ -78,6 +78,8 @@ export class GestureHandler {
 
   keyDown = (ev: KeyboardEvent): void => {
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    // Keys pressed on a focused child (such as a device button) belong to that child.
+    if (ev.target !== ev.currentTarget) return;
     ev.preventDefault();
     ev.stopPropagation();
     this.emit('tap');

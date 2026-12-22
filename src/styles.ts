@@ -1,159 +1,184 @@
 import { css } from 'lit';
 
+/*
+ * Layout: room name and sensors top left, a large circle in the room color
+ * anchored to the bottom-left corner (clipped by the card), the room icon and
+ * active alerts on the circle, and round device buttons in a column on the right.
+ */
 export const cardStyles = css`
   :host {
-    --rcp-accent: var(--state-light-active-color, var(--amber-color, #ffc107));
+    --rcp-accent: var(--amber-color, #ffc107);
     --rcp-alert: var(--error-color, #db4437);
-    --rcp-radius: var(--ha-card-border-radius, 12px);
+    --rcp-button-size: 40px;
+    --rcp-bubble-opacity: 30%;
     display: block;
+    height: 100%;
   }
 
   ha-card {
     height: 100%;
+    min-height: 160px;
     box-sizing: border-box;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    transition: background-color 280ms ease;
+    overflow: hidden;
+    position: relative;
   }
 
-  ha-card.active {
-    background: color-mix(
-      in srgb,
-      var(--rcp-accent) 12%,
-      var(--ha-card-background, var(--card-background-color, #fff))
-    );
-  }
-
-  .header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    border-radius: calc(var(--rcp-radius) - 4px);
+  .container {
+    position: relative;
+    box-sizing: border-box;
+    height: 100%;
+    min-height: inherit;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 10px;
     outline: none;
   }
 
-  .header.interactive {
+  .container.interactive {
     cursor: pointer;
   }
 
-  .header:focus-visible,
-  .chip:focus-visible,
+  .container:focus-visible,
+  .button:focus-visible,
   .alert:focus-visible {
-    box-shadow: 0 0 0 2px var(--primary-color);
+    box-shadow: inset 0 0 0 2px var(--primary-color);
   }
 
-  .room-icon {
-    flex: none;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--rcp-accent);
-    background: color-mix(in srgb, var(--rcp-accent) 18%, transparent);
-    transition:
-      background-color 280ms ease,
-      color 280ms ease;
-  }
+  /* Title */
 
-  ha-card.active .room-icon {
-    color: var(--text-primary-color, #fff);
-    background: var(--rcp-accent);
-  }
-
-  .info {
-    flex: 1;
+  .title {
+    position: relative;
     min-width: 0;
+    padding: 2px 0 0 2px;
   }
 
   .name {
-    font-size: var(--ha-font-size-l, 16px);
-    font-weight: var(--ha-font-weight-medium, 500);
+    font-size: var(--rcp-name-size, 13px);
+    font-weight: var(--ha-font-weight-bold, 600);
     line-height: 1.3;
-    color: var(--primary-text-color);
+    color: var(--rcp-accent);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .secondary {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 10px;
-    font-size: var(--ha-font-size-s, 12px);
+    font-size: var(--rcp-secondary-size, 10.5px);
+    font-weight: var(--ha-font-weight-medium, 500);
+    line-height: 1.4;
     color: var(--secondary-text-color);
-  }
-
-  .sensor {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .sensor ha-icon,
-  .sensor ha-state-icon {
-    --mdc-icon-size: 16px;
+  .sep {
+    margin: 0 3px;
+    opacity: 0.6;
   }
 
   .sensor.unavailable {
     opacity: 0.6;
   }
 
-  .count {
-    color: var(--rcp-accent);
-    font-weight: var(--ha-font-weight-medium, 500);
+  .warning {
+    margin-top: 4px;
+    font-size: var(--ha-font-size-xs, 11px);
+    color: var(--warning-color, #ffa600);
   }
 
-  .alerts {
-    display: flex;
-    gap: 4px;
-    flex: none;
+  /* Bubble */
+
+  .bubble {
+    position: absolute;
+    top: 39%;
+    left: 0;
+    height: 83%;
+    aspect-ratio: 1;
+    transform: translateX(-24%);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--rcp-accent) var(--rcp-bubble-opacity), transparent);
+    color: color-mix(in srgb, var(--rcp-accent) 82%, var(--primary-text-color, #fff));
+    container-type: size;
+    pointer-events: none;
+    transition: background-color 280ms ease;
   }
+
+  ha-card.active .bubble {
+    --rcp-bubble-opacity: 38%;
+  }
+
+  .room-icon {
+    position: absolute;
+    left: 55%;
+    top: 44%;
+    transform: translate(-50%, -50%);
+    --mdc-icon-size: 32cqh;
+    display: flex;
+  }
+
+  .status {
+    position: absolute;
+    top: 7%;
+    left: 30%;
+    width: 62%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 4px;
+    pointer-events: auto;
+  }
+
+  /* Buttons */
 
   button {
     font: inherit;
     color: inherit;
     border: none;
+    padding: 0;
+    margin: 0;
+    background: none;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
 
   .alert {
-    width: 30px;
-    height: 30px;
-    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16cqh;
+    height: 16cqh;
+    min-width: 18px;
+    min-height: 18px;
+    border-radius: 50%;
+    color: color-mix(in srgb, var(--rcp-accent) 75%, var(--primary-text-color));
+    --mdc-icon-size: max(14px, 13cqh);
+  }
+
+  .alert.danger {
+    color: var(--rcp-alert);
+  }
+
+  .buttons {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 1;
+  }
+
+  .button {
+    width: var(--rcp-button-size);
+    height: var(--rcp-button-size);
+    flex: none;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--rcp-alert);
-    background: color-mix(in srgb, var(--rcp-alert) 18%, transparent);
-    --mdc-icon-size: 18px;
-    animation: pulse 2s ease-in-out infinite;
-  }
-
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 36px;
-    max-width: 100%;
-    padding: 0 12px 0 8px;
-    border-radius: 18px;
-    background: var(--secondary-background-color, rgba(127, 127, 127, 0.12));
-    color: var(--primary-text-color);
-    font-size: var(--ha-font-size-s, 13px);
+    background: color-mix(in srgb, var(--primary-text-color) 7%, transparent);
+    color: var(--state-inactive-color, var(--secondary-text-color));
     --mdc-icon-size: 20px;
     user-select: none;
     transition:
@@ -161,66 +186,25 @@ export const cardStyles = css`
       color 180ms ease;
   }
 
-  .chip ha-state-icon,
-  .chip ha-icon {
-    color: var(--state-inactive-color, var(--secondary-text-color));
+  .button.on {
+    background: color-mix(in srgb, var(--rcp-button-on) 30%, transparent);
+    color: var(--rcp-button-on);
   }
 
-  .chip.on {
-    background: color-mix(in srgb, var(--rcp-accent) 22%, transparent);
+  .button.unavailable {
+    opacity: 0.45;
   }
 
-  .chip.on ha-state-icon,
-  .chip.on ha-icon {
-    color: var(--rcp-accent);
-  }
-
-  .chip.unavailable {
-    opacity: 0.5;
-  }
-
-  .chip.missing {
-    background: color-mix(in srgb, var(--warning-color, #ffa600) 18%, transparent);
+  .button.missing {
     cursor: default;
-  }
-
-  .chip.missing ha-icon {
     color: var(--warning-color, #ffa600);
-  }
-
-  .chip-name,
-  .chip-state {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .chip-state {
-    color: var(--secondary-text-color);
-  }
-
-  .warning {
-    padding: 8px 12px;
-    border-radius: 8px;
-    color: var(--primary-text-color);
-    background: color-mix(in srgb, var(--warning-color, #ffa600) 20%, transparent);
-    font-size: var(--ha-font-size-s, 13px);
-  }
-
-  @keyframes pulse {
-    50% {
-      background: color-mix(in srgb, var(--rcp-alert) 32%, transparent);
-    }
+    background: color-mix(in srgb, var(--warning-color, #ffa600) 18%, transparent);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    ha-card,
-    .room-icon,
-    .chip {
+    .bubble,
+    .button {
       transition: none;
-    }
-    .alert {
-      animation: none;
     }
   }
 `;

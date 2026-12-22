@@ -3,7 +3,6 @@
     "unavailable": "Utilgjengelig",
     "entity_not_found": "Fant ikke entiteten: {entity}",
     "no_area": "Fant ikke området: {area}",
-    "active_count": "{count} på",
     "alert": "Varsel"
   },
   "editor": {
@@ -17,9 +16,7 @@
     "entities": "Enheter",
     "alerts": "Varsler",
     "auto_entities": "Legg til enheter, sensorer og varsler fra området",
-    "show_entity_names": "Vis enhetsnavn",
-    "show_entity_states": "Vis enhetstilstand",
-    "highlight_active": "Fremhev kortet når noe er på",
+    "highlight_active": "Gjør sirkelen sterkere når noe er på",
     "tap_action": "Trykkhandling",
     "hold_action": "Holdhandling",
     "double_tap_action": "Dobbelttrykkhandling",

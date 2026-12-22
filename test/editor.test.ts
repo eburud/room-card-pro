@@ -22,8 +22,6 @@ describe('editor data mapping', () => {
     ).toMatchObject({
       auto_entities: true,
       highlight_active: true,
-      show_entity_names: true,
-      show_entity_states: false,
       entities: ['light.a', 'light.b'],
       alerts: undefined,
     });

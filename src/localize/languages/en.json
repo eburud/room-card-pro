@@ -3,7 +3,6 @@
     "unavailable": "Unavailable",
     "entity_not_found": "Entity not found: {entity}",
     "no_area": "Area not found: {area}",
-    "active_count": "{count} on",
     "alert": "Alert"
   },
   "editor": {
@@ -17,9 +16,7 @@
     "entities": "Devices",
     "alerts": "Alerts",
     "auto_entities": "Add devices, sensors and alerts from the area",
-    "show_entity_names": "Show device names",
-    "show_entity_states": "Show device states",
-    "highlight_active": "Highlight the card when something is on",
+    "highlight_active": "Brighten the circle when something is on",
     "tap_action": "Tap action",
     "hold_action": "Hold action",
     "double_tap_action": "Double-tap action",

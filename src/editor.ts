@@ -64,8 +64,6 @@ export function buildSchema(hass?: HomeAssistant): Schema[] {
       icon: 'mdi:palette',
       schema: [
         { name: 'color', selector: { ui_color: { default_color: 'amber' } } },
-        { name: 'show_entity_names', selector: { boolean: {} } },
-        { name: 'show_entity_states', selector: { boolean: {} } },
         { name: 'highlight_active', selector: { boolean: {} } },
       ],
     },
@@ -88,8 +86,6 @@ export function buildSchema(hass?: HomeAssistant): Schema[] {
 export function toFormData(config: RoomCardConfig): Record<string, unknown> {
   return {
     auto_entities: true,
-    show_entity_names: true,
-    show_entity_states: false,
     highlight_active: true,
     ...config,
     entities: entityIdList(config.entities),
@@ -100,8 +96,6 @@ export function toFormData(config: RoomCardConfig): Record<string, unknown> {
 
 const DEFAULTS: Record<string, unknown> = {
   auto_entities: true,
-  show_entity_names: true,
-  show_entity_states: false,
   highlight_active: true,
 };
 

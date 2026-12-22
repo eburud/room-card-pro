@@ -3,9 +3,11 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { GestureHandler, hasAction, runAction, type ActionTarget } from './actions';
-import { CARD_TAG, CARD_VERSION, EDITOR_TAG } from './const';
+import { CARD_TAG, CARD_VERSION, DANGER_DEVICE_CLASSES, EDITOR_TAG } from './const';
 import './editor';
 import {
+  computeDomain,
+  deviceClass,
   entityName,
   formatState,
   hasRelevantChange,
@@ -67,8 +69,13 @@ export class RoomCardPro extends LitElement {
     return 3;
   }
 
-  public getGridOptions(): { columns: number; min_columns: number } {
-    return { columns: 6, min_columns: 4 };
+  public getGridOptions(): {
+    columns: number;
+    rows: number;
+    min_columns: number;
+    min_rows: number;
+  } {
+    return { columns: 6, rows: 3, min_columns: 4, min_rows: 2 };
   }
 
   public override disconnectedCallback(): void {
@@ -115,7 +122,6 @@ export class RoomCardPro extends LitElement {
     if (!config || !room || !hass) return nothing;
 
     const anyActive = room.entities.some((e) => isActive(hass.states[e.entity]));
-    const activeCount = room.entities.filter((e) => isActive(hass.states[e.entity])).length;
     const highlight = (config.highlight_active ?? true) && anyActive;
     const accent = resolveColor(config.color);
     const areaMissing = !!config.area && !!hass.areas && !hass.areas[config.area];
@@ -125,11 +131,11 @@ export class RoomCardPro extends LitElement {
       hold_action: config.hold_action,
       double_tap_action: config.double_tap_action,
     };
-    const headerInteractive =
+    const interactive =
       hasAction(config.tap_action) ||
       hasAction(config.hold_action) ||
       hasAction(config.double_tap_action);
-    const g = headerInteractive ? this._gesture('__card__', cardTarget) : undefined;
+    const g = interactive ? this._gesture('__card__', cardTarget) : undefined;
 
     return html`
       <ha-card
@@ -137,9 +143,9 @@ export class RoomCardPro extends LitElement {
         style=${styleMap(accent ? { '--rcp-accent': accent } : {})}
       >
         <div
-          class=${classMap({ header: true, interactive: headerInteractive })}
-          role=${headerInteractive ? 'button' : nothing}
-          tabindex=${headerInteractive ? '0' : nothing}
+          class=${classMap({ container: true, interactive })}
+          role=${interactive ? 'button' : nothing}
+          tabindex=${interactive ? '0' : nothing}
           aria-label=${room.name}
           @pointerdown=${g?.pointerDown}
           @pointerleave=${g?.pointerCancel}
@@ -147,60 +153,42 @@ export class RoomCardPro extends LitElement {
           @click=${g?.click}
           @keydown=${g?.keyDown}
         >
-          <div class="room-icon"><ha-icon .icon=${room.icon}></ha-icon></div>
-          <div class="info">
-            <div class="name">${room.name}</div>
-            <div class="secondary">
-              ${this._renderClimate(room)}
-              ${
-                activeCount
-                  ? html`<span class="count"
-                      >${localize(hass, 'card.active_count', { count: activeCount })}</span
-                    >`
-                  : nothing
-              }
-            </div>
+          <div class="bubble">
+            <ha-icon class="room-icon" .icon=${room.icon}></ha-icon>
+            <div class="status">${room.alerts.map((a) => this._renderAlert(a))}</div>
           </div>
-          <div class="alerts">${room.alerts.map((a) => this._renderAlert(a))}</div>
+          <div class="title">
+            <div class="name">${room.name}</div>
+            <div class="secondary">${this._renderSensors(room)}</div>
+            ${
+              areaMissing
+                ? html`<div class="warning">
+                    ${localize(hass, 'card.no_area', { area: config.area ?? '' })}
+                  </div>`
+                : nothing
+            }
+          </div>
+          <div class="buttons">${room.entities.map((e) => this._renderButton(e))}</div>
         </div>
-        ${
-          areaMissing
-            ? html`<div class="warning">
-                ${localize(hass, 'card.no_area', { area: config.area ?? '' })}
-              </div>`
-            : nothing
-        }
-        ${
-          room.entities.length
-            ? html`<div class="chips">${room.entities.map((e) => this._renderChip(e))}</div>`
-            : nothing
-        }
       </ha-card>
     `;
   }
 
-  private _renderClimate(room: ResolvedRoom): TemplateResult[] {
+  /** Climate and extra sensors as one line: "21.5 °C | 45 % | 612 ppm". */
+  private _renderSensors(room: ResolvedRoom): TemplateResult[] {
     const hass = this.hass!;
-    const items: { entity: string; icon?: string }[] = [];
-    if (room.temperature) items.push({ entity: room.temperature, icon: 'mdi:thermometer' });
-    if (room.humidity) items.push({ entity: room.humidity, icon: 'mdi:water-percent' });
-    room.sensors.forEach((s) => items.push(s));
-
-    return items.map(({ entity, icon }) => {
-      const stateObj = hass.states[entity];
-      if (!stateObj) return html``;
+    const ids = [room.temperature, room.humidity, ...room.sensors.map((s) => s.entity)].filter(
+      (id): id is string => !!id && !!hass.states[id],
+    );
+    return ids.map((id, i) => {
+      const stateObj = hass.states[id];
       const unavailable = isUnavailable(stateObj);
-      return html`<span
-        class=${classMap({ sensor: true, unavailable })}
-        title=${entityName(hass, { entity })}
-      >
-        ${
-          icon
-            ? html`<ha-icon .icon=${icon}></ha-icon>`
-            : html`<ha-state-icon .hass=${hass} .stateObj=${stateObj}></ha-state-icon>`
-        }
-        ${unavailable ? localize(hass, 'card.unavailable') : formatState(hass, stateObj)}
-      </span>`;
+      const name = entityName(hass, { entity: id });
+      return html`${i ? html`<span class="sep">|</span>` : nothing}<span
+          class=${classMap({ sensor: true, unavailable })}
+          title=${unavailable ? `${name}: ${localize(hass, 'card.unavailable')}` : name}
+          >${unavailable ? '—' : formatState(hass, stateObj)}</span
+        >`;
     });
   }
 
@@ -214,7 +202,14 @@ export class RoomCardPro extends LitElement {
     };
     const g = this._gesture(`alert:${conf.entity}`, target);
     const label = `${localize(hass, 'card.alert')}: ${entityName(hass, conf)}`;
-    return html`<button class="alert" title=${label} aria-label=${label} @click=${g.click}>
+    const danger = DANGER_DEVICE_CLASSES.includes(deviceClass(stateObj) ?? '');
+    return html`<button
+      class=${classMap({ alert: true, danger })}
+      title=${label}
+      aria-label=${label}
+      @pointerdown=${stop}
+      @click=${g.click}
+    >
       ${
         conf.icon
           ? html`<ha-icon .icon=${conf.icon}></ha-icon>`
@@ -223,15 +218,13 @@ export class RoomCardPro extends LitElement {
     </button>`;
   }
 
-  private _renderChip(raw: EntityConfig): TemplateResult {
+  private _renderButton(raw: EntityConfig): TemplateResult {
     const hass = this.hass!;
-    const config = this._config!;
     const stateObj = hass.states[raw.entity];
     if (!stateObj) {
       const msg = localize(hass, 'card.entity_not_found', { entity: raw.entity });
-      return html`<div class="chip missing" title=${msg} aria-label=${msg}>
+      return html`<div class="button missing" role="img" title=${msg} aria-label=${msg}>
         <ha-icon icon="mdi:alert-circle-outline"></ha-icon>
-        <span class="chip-name">${raw.entity}</span>
       </div>`;
     }
     const conf = withDefaultActions(raw);
@@ -241,16 +234,21 @@ export class RoomCardPro extends LitElement {
     const stateText = unavailable
       ? localize(hass, 'card.unavailable')
       : formatState(hass, stateObj);
-    const showName = config.show_entity_names ?? true;
-    const showState = conf.show_state ?? config.show_entity_states ?? false;
-    const g = this._gesture(`chip:${conf.entity}`, conf);
+    const domain = computeDomain(conf.entity);
+    const g = this._gesture(`button:${conf.entity}`, conf);
 
     return html`<button
-      class=${classMap({ chip: true, on: active, unavailable })}
+      class=${classMap({ button: true, on: active, unavailable })}
+      style=${styleMap({
+        '--rcp-button-on': `var(--state-${domain}-active-color, var(--rcp-accent))`,
+      })}
       title="${name}: ${stateText}"
       aria-label="${name}: ${stateText}"
       aria-pressed=${unavailable ? nothing : String(active)}
-      @pointerdown=${g.pointerDown}
+      @pointerdown=${(ev: Event) => {
+        ev.stopPropagation();
+        g.pointerDown();
+      }}
       @pointerleave=${g.pointerCancel}
       @pointercancel=${g.pointerCancel}
       @click=${g.click}
@@ -260,10 +258,13 @@ export class RoomCardPro extends LitElement {
           ? html`<ha-icon .icon=${conf.icon}></ha-icon>`
           : html`<ha-state-icon .hass=${hass} .stateObj=${stateObj}></ha-state-icon>`
       }
-      ${showName ? html`<span class="chip-name">${name}</span>` : nothing}
-      ${showState ? html`<span class="chip-state">${stateText}</span>` : nothing}
     </button>`;
   }
+}
+
+/** Keeps a press on a button from starting the card's own hold timer. */
+function stop(ev: Event): void {
+  ev.stopPropagation();
 }
 
 window.customCards = window.customCards ?? [];

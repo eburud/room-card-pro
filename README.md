@@ -5,24 +5,27 @@
 [![Release](https://img.shields.io/github/v/release/eburud/room-card-pro)](https://github.com/eburud/room-card-pro/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A room summary card for Home Assistant dashboards. One card shows a room's
-temperature and humidity, the devices you can tap, and the doors, windows and
-leaks that need your attention.
+A compact room tile for Home Assistant dashboards. Each card shows a room's
+name, temperature and humidity, a large room icon on a colored circle, the
+doors, windows and motion that are active right now, and round buttons for the
+room's devices.
 
-![Room Card Pro showing a living room and a bedroom](https://raw.githubusercontent.com/eburud/room-card-pro/main/images/screenshot.png)
+![Room Card Pro tiles for eight rooms on a dark dashboard](https://raw.githubusercontent.com/eburud/room-card-pro/main/images/screenshot.png)
 
 ## Features
 
 - **Set an area and you're done.** Point the card at an area. It finds the
   area's lights, switches, fans, covers, media players and climate devices,
   plus its temperature and humidity sensors and its alert sensors.
-- **One-tap control.** Tap a device to toggle it. Hold it to open its details.
-  Tap, hold and double-tap actions can be changed for every device and for the
-  card itself.
-- **Alerts that stand out.** Open doors and windows, motion, leaks, smoke and
-  gas show as a red badge while they are on.
-- **Highlights the room when it's in use.** The card is tinted in its accent
-  color while anything in it is on, and shows how many devices are on.
+- **One-tap control.** Each device is a round button on the right. Tap it to
+  toggle the device, hold it to open its details. A device that is on lights
+  up in its Home Assistant state color. Tap, hold and double-tap actions can
+  be changed for every device and for the card itself.
+- **Status at a glance.** Open doors and windows, motion and presence appear
+  as small icons on the room's circle while they are on. Leaks, smoke, gas and
+  problems appear in red.
+- **A color per room.** The room name, circle and icons use the room's color.
+  The circle gets stronger while anything in the room is on.
 - **Visual editor.** Set everything in the dashboard editor. YAML is optional.
 - **Handles missing devices.** Unavailable devices are dimmed. A missing
   entity or area shows a clear warning instead of breaking the card.
@@ -86,8 +89,6 @@ entities:
   - light.ceiling
   - entity: light.floor_lamp
     name: Lamp
-  - entity: media_player.tv
-    show_state: true
   - entity: cover.blinds
     tap_action:
       action: more-info
@@ -102,39 +103,36 @@ tap_action:
 
 ### Options
 
-| Option               | Type             | Default                   | Description                                                                               |
-| -------------------- | ---------------- | ------------------------- | ----------------------------------------------------------------------------------------- |
-| `type`               | string           | **required**              | `custom:room-card-pro`                                                                    |
-| `area`               | string           |                           | Area ID. Supplies the name, icon, devices, sensors and alerts unless you set them.        |
-| `name`               | string           | Area name                 | Card title.                                                                               |
-| `icon`               | string           | Area icon or `mdi:home`   | Room icon.                                                                                |
-| `color`              | string           | `amber`                   | Accent color: a Home Assistant color name (`blue`, `deep-purple`, ...) or any CSS color.  |
-| `temperature_sensor` | string           | First temperature sensor  | Temperature sensor entity.                                                                |
-| `humidity_sensor`    | string           | First humidity sensor     | Humidity sensor entity.                                                                   |
-| `sensors`            | list             |                           | Extra sensors shown next to the temperature.                                              |
-| `entities`           | list             | Devices in the area       | Device chips. Each item is an entity ID or an [entity object](#entity-object).            |
-| `alerts`             | list             | Alert sensors in the area | Binary sensors shown as a badge while they are `on`.                                      |
-| `auto_entities`      | boolean          | `true`                    | Fill in `entities`, `alerts` and the climate sensors from the area when they are not set. |
-| `show_entity_names`  | boolean          | `true`                    | Show names on the device chips.                                                           |
-| `show_entity_states` | boolean          | `false`                   | Show states on the device chips.                                                          |
-| `highlight_active`   | boolean          | `true`                    | Tint the card while any device is on.                                                     |
-| `tap_action`         | [action][action] | `none`                    | Action when the card title is tapped.                                                     |
-| `hold_action`        | [action][action] | `none`                    | Action when the card title is held.                                                       |
-| `double_tap_action`  | [action][action] | `none`                    | Action when the card title is double-tapped.                                              |
+| Option               | Type             | Default                   | Description                                                                                                           |
+| -------------------- | ---------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `type`               | string           | **required**              | `custom:room-card-pro`                                                                                                |
+| `area`               | string           |                           | Area ID. Supplies the name, icon, devices, sensors and alerts unless you set them.                                    |
+| `name`               | string           | Area name                 | Card title.                                                                                                           |
+| `icon`               | string           | Area icon or `mdi:home`   | Room icon.                                                                                                            |
+| `color`              | string           | `amber`                   | Room color for the name, circle and icons: a Home Assistant color name (`blue`, `deep-purple`, ...) or any CSS color. |
+| `temperature_sensor` | string           | First temperature sensor  | Temperature sensor entity.                                                                                            |
+| `humidity_sensor`    | string           | First humidity sensor     | Humidity sensor entity.                                                                                               |
+| `sensors`            | list             |                           | Extra sensors added to the line under the name, for example CO₂ or light level.                                       |
+| `entities`           | list             | Devices in the area       | Device buttons. Each item is an entity ID or an [entity object](#entity-object). Three fit on a standard-height card. |
+| `alerts`             | list             | Alert sensors in the area | Binary sensors shown as icons on the circle while they are `on`.                                                      |
+| `auto_entities`      | boolean          | `true`                    | Fill in `entities`, `alerts` and the climate sensors from the area when they are not set.                             |
+| `highlight_active`   | boolean          | `true`                    | Make the circle stronger while any device is on.                                                                      |
+| `tap_action`         | [action][action] | `none`                    | Action when the card is tapped (outside the buttons).                                                                 |
+| `hold_action`        | [action][action] | `none`                    | Action when the card is held.                                                                                         |
+| `double_tap_action`  | [action][action] | `none`                    | Action when the card is double-tapped.                                                                                |
 
 The `area` option needs the area ID, not its name. You can find it in the area's URL under **Settings** > **Areas, labels & zones**.
 
 #### Entity object
 
-| Option              | Type             | Default                                    | Description                  |
-| ------------------- | ---------------- | ------------------------------------------ | ---------------------------- |
-| `entity`            | string           | **required**                               | Entity ID.                   |
-| `name`              | string           | Friendly name                              | Chip label.                  |
-| `icon`              | string           | State icon                                 | Chip icon.                   |
-| `show_state`        | boolean          | `show_entity_states`                       | Show the state on this chip. |
-| `tap_action`        | [action][action] | `toggle`, or `more-info` if not toggleable | Action on tap.               |
-| `hold_action`       | [action][action] | `more-info`                                | Action on hold.              |
-| `double_tap_action` | [action][action] | `none`                                     | Action on double-tap.        |
+| Option              | Type             | Default                                    | Description                             |
+| ------------------- | ---------------- | ------------------------------------------ | --------------------------------------- |
+| `entity`            | string           | **required**                               | Entity ID.                              |
+| `name`              | string           | Friendly name                              | Button tooltip and screen-reader label. |
+| `icon`              | string           | State icon                                 | Button icon.                            |
+| `tap_action`        | [action][action] | `toggle`, or `more-info` if not toggleable | Action on tap.                          |
+| `hold_action`       | [action][action] | `more-info`                                | Action on hold.                         |
+| `double_tap_action` | [action][action] | `none`                                     | Action on double-tap.                   |
 
 What the area adds automatically:
 
@@ -150,11 +148,20 @@ What the area adds automatically:
 The card follows your Home Assistant theme. You can also set these CSS
 variables in a theme or with card-mod:
 
-| Variable       | Default                                            |
-| -------------- | -------------------------------------------------- |
-| `--rcp-accent` | `--state-light-active-color`, then `--amber-color` |
-| `--rcp-alert`  | `--error-color`                                    |
-| `--rcp-radius` | `--ha-card-border-radius`                          |
+| Variable               | Default         | Controls                                     |
+| ---------------------- | --------------- | -------------------------------------------- |
+| `--rcp-accent`         | `--amber-color` | Room color (set it with `color` instead)     |
+| `--rcp-alert`          | `--error-color` | Color of leak, smoke and gas icons           |
+| `--rcp-button-size`    | `40px`          | Device button size                           |
+| `--rcp-bubble-opacity` | `30%`           | Circle strength (`38%` while a device is on) |
+| `--rcp-name-size`      | `13px`          | Room name size                               |
+| `--rcp-secondary-size` | `10.5px`        | Sensor line size                             |
+
+A device that is on uses Home Assistant's state color for its domain, such as
+`--state-light-active-color`, and falls back to the room color.
+
+The card is designed for sections dashboards, where it takes half the width and
+three rows by default. You can resize it in the dashboard editor.
 
 ## Removal
 
