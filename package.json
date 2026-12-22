@@ -1,6 +1,6 @@
 {
   "name": "room-card-pro",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "description": "A room summary card for Home Assistant dashboards: climate, devices and alerts for one area at a glance.",
   "type": "module",
   "license": "MIT",

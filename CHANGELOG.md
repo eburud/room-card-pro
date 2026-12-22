@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.12] - 2026-12-22
+
 ### Added
 
 - `show: inactive` shows an alert or button only while it is off. Like
