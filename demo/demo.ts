@@ -93,7 +93,7 @@ let hass: HomeAssistant = {
       s('switch.towel_rail', 'on', { friendly_name: 'Towel rail', icon: 'mdi:heating-coil' }),
       s('fan.bathroom_extractor', 'off', { friendly_name: 'Extractor fan', icon: 'mdi:fan' }),
       bs('binary_sensor.bathroom_presence', 'occupancy', 'mdi:account', 'Presence'),
-      bs('binary_sensor.washer_leak', 'moisture', 'mdi:water', 'Leak under washer', 'off'),
+      bs('binary_sensor.washer_leak', 'moisture', 'mdi:water', 'Leak under washer'),
       bs('binary_sensor.bathroom_window', 'window', 'mdi:window-closed-variant', 'Window', 'off'),
 
       t('sensor.living_room_temperature', '21.2'),
