@@ -2,7 +2,13 @@ name: Validate
 
 on:
   push:
+    # Branches only: a release tag is validated after the Release workflow
+    # has attached room-card-pro.js (see workflow_run below), not before.
+    branches: ['**']
   pull_request:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
@@ -13,6 +19,7 @@ jobs:
   validate-hacs:
     name: Marketplace (HACS) validation
     runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     steps:
       - name: Run HACS validation
         uses: hacs/action@main
