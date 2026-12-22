@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.10] - 2026-12-22
+
+### Changed
+
+- The README screenshot shows the bathroom leak alert, which is hidden while
+  off, as an active red error.
+
 ## [1.0.9] - 2026-12-22
 
 ### Internal
