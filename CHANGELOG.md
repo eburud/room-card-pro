@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.15] - 2026-12-22
+
 ### Changed
 
 - Alerts are shown as bare icons, without the round background and the ring
