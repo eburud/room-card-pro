@@ -161,7 +161,7 @@ export const cardStyles = css`
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Sized so six fit on the ring: badges are 15% of the circle, 17% apart. */
+  /* Sized so six fit on the ring: each tap area is 15% of the circle, 17% apart. */
   .alert {
     position: absolute;
     transform: translate(-50%, -50%);
@@ -172,35 +172,23 @@ export const cardStyles = css`
     height: max(20px, 15cqh);
     border-radius: 50%;
     pointer-events: auto;
-    /* Inactive: dimmed. */
+    /* Just the icon, with no fill or ring. Inactive: dimmed. */
     color: color-mix(in srgb, var(--rcp-accent) 45%, var(--secondary-text-color, #9e9e9e));
-    background: color-mix(
-      in srgb,
-      var(--rcp-accent) 10%,
-      var(--ha-card-background, var(--card-background-color, #1c1c1c))
-    );
     opacity: var(--rcp-alert-dim-opacity, 0.55);
     transition:
       opacity 0.2s,
-      background 0.2s,
       color 0.2s;
-    --mdc-icon-size: max(12px, 10cqh);
+    --mdc-icon-size: max(16px, 13cqh);
   }
 
   .alert.unavailable {
     opacity: 0.3;
   }
 
-  /* Active: full color, stronger fill and a thin ring. */
+  /* Active: full color. */
   .alert.active {
     opacity: 1;
     color: color-mix(in srgb, var(--rcp-accent) 85%, var(--primary-text-color, #fff));
-    background: color-mix(
-      in srgb,
-      var(--rcp-accent) 40%,
-      var(--ha-card-background, var(--card-background-color, #1c1c1c))
-    );
-    box-shadow: 0 0 0 1.5px var(--rcp-accent);
   }
 
   /* Severity colors while on: error red, warning orange, info blue, and
@@ -226,12 +214,6 @@ export const cardStyles = css`
   .alert.info,
   .alert.state-color {
     color: var(--rcp-severity);
-    background: color-mix(
-      in srgb,
-      var(--rcp-severity) 35%,
-      var(--ha-card-background, var(--card-background-color, #1c1c1c))
-    );
-    box-shadow: 0 0 0 1.5px var(--rcp-severity);
   }
 
   /* Errors pulse: one beat every 0.5 s. */
@@ -243,15 +225,9 @@ export const cardStyles = css`
     0%,
     100% {
       scale: 1;
-      box-shadow:
-        0 0 0 1.5px var(--rcp-severity),
-        0 0 0 0 color-mix(in srgb, var(--rcp-severity) 70%, transparent);
     }
     50% {
-      scale: 1.12;
-      box-shadow:
-        0 0 0 1.5px var(--rcp-severity),
-        0 0 0 5px color-mix(in srgb, var(--rcp-severity) 0%, transparent);
+      scale: 1.2;
     }
   }
 

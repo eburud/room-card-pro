@@ -23,7 +23,7 @@ room's devices.
   be changed for every device and for the card itself.
 - **Status at a glance.** Up to six alert sensors, such as doors, windows,
   motion and leaks, sit as icons on a ring around the room icon, filled from
-  the left. They are dimmed while quiet and light up with a ring while on.
+  the left. They are dimmed while quiet and light up in color while on.
   Give each a severity: errors are red and pulse, warnings orange and
   information blue, or none for the icon's own color. Leaks, smoke, gas and
   problems are errors by default.

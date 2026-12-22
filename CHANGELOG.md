@@ -6,6 +6,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Alerts are shown as bare icons, without the round background and the ring
+  around active ones. The icons are a little larger, and an error pulses by
+  growing and shrinking.
+
 ## [1.0.14] - 2026-12-22
 
 ### Added
