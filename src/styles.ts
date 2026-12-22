@@ -161,15 +161,16 @@ export const cardStyles = css`
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Sized so six fit on the ring: each tap area is 15% of the circle, 17% apart. */
+  /* Sized so six fit on the ring: slots are 17% of the circle apart, and each
+     tap area fills its slot. */
   .alert {
     position: absolute;
     transform: translate(-50%, -50%);
     display: flex;
     align-items: center;
     justify-content: center;
-    width: max(20px, 15cqh);
-    height: max(20px, 15cqh);
+    width: max(24px, 17cqh);
+    height: max(24px, 17cqh);
     border-radius: 50%;
     pointer-events: auto;
     /* Just the icon, with no fill or ring. Inactive: dimmed. */
@@ -178,7 +179,7 @@ export const cardStyles = css`
     transition:
       opacity 0.2s,
       color 0.2s;
-    --mdc-icon-size: max(16px, 13cqh);
+    --mdc-icon-size: max(20px, 16cqh);
   }
 
   .alert.unavailable {
@@ -227,7 +228,7 @@ export const cardStyles = css`
       scale: 1;
     }
     50% {
-      scale: 1.2;
+      scale: 1.15;
     }
   }
 
