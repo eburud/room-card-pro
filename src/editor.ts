@@ -7,6 +7,7 @@ import {
   autoEnabled,
   entityIdList,
   isToggleable,
+  memberIds,
   mergeEntityList,
   normalizeEntity,
 } from './helpers';
@@ -63,9 +64,39 @@ function showSchema(hass: HomeAssistant | undefined): Schema {
   };
 }
 
+/** Domains an alert can be. */
+const ALERT_DOMAINS = ['binary_sensor', 'lock'];
+
+/**
+ * The "Group with" picker: more entities shown together with this one. The
+ * item's own entity is left out, since it is always the first member.
+ */
+function groupSchema(id: string, domains?: string[]): Schema {
+  return {
+    name: 'group',
+    selector: {
+      entity: {
+        multiple: true,
+        exclude_entities: [id],
+        ...(domains ? { filter: { domain: domains } } : {}),
+      },
+    },
+  };
+}
+
+/** A section's name: the item's entity, and how many entities a group has. */
+function sectionName(hass: HomeAssistant | undefined, conf: EntityConfig): string {
+  const name = hass?.states[conf.entity]?.attributes.friendly_name ?? conf.entity;
+  const count = memberIds(conf).length;
+  return count > 1
+    ? `${conf.name ?? name} (${localize(hass, 'editor.group_count', { count })})`
+    : name;
+}
+
 /** A collapsible section with one alert's own settings. */
-function alertSchema(hass: HomeAssistant | undefined, id: string, index: number): Schema {
-  const name = hass?.states[id]?.attributes.friendly_name ?? id;
+function alertSchema(hass: HomeAssistant | undefined, conf: EntityConfig, index: number): Schema {
+  const id = conf.entity;
+  const name = sectionName(hass, conf);
   const t = (key: string): string => localize(hass, `editor.${key}`);
   return {
     type: 'expandable',
@@ -73,6 +104,7 @@ function alertSchema(hass: HomeAssistant | undefined, id: string, index: number)
     title: localize(hass, 'editor.alert_title', { n: index + 1, name }),
     icon: 'mdi:alert-circle-outline',
     schema: [
+      groupSchema(id, ALERT_DOMAINS),
       {
         name: 'severity',
         selector: {
@@ -101,14 +133,16 @@ function alertSchema(hass: HomeAssistant | undefined, id: string, index: number)
 }
 
 /** A collapsible section with one device button's own settings. */
-function buttonSchema(hass: HomeAssistant | undefined, id: string, index: number): Schema {
-  const name = hass?.states[id]?.attributes.friendly_name ?? id;
+function buttonSchema(hass: HomeAssistant | undefined, conf: EntityConfig, index: number): Schema {
+  const id = conf.entity;
+  const name = sectionName(hass, conf);
   return {
     type: 'expandable',
     name: `${BUTTON_PREFIX}${id}`,
     title: localize(hass, 'editor.button_title', { n: index + 1, name }),
     icon: 'mdi:gesture-tap-button',
     schema: [
+      groupSchema(id),
       {
         type: 'grid',
         name: '',
@@ -122,7 +156,11 @@ function buttonSchema(hass: HomeAssistant | undefined, id: string, index: number
       { name: 'invert', selector: { boolean: {} } },
       {
         name: 'tap_action',
-        selector: { ui_action: { default_action: isToggleable(id) ? 'toggle' : 'more-info' } },
+        selector: {
+          ui_action: {
+            default_action: memberIds(conf).every(isToggleable) ? 'toggle' : 'more-info',
+          },
+        },
       },
       { name: 'hold_action', selector: { ui_action: { default_action: 'more-info' } } },
       { name: 'double_tap_action', selector: { ui_action: {} } },
@@ -132,8 +170,9 @@ function buttonSchema(hass: HomeAssistant | undefined, id: string, index: number
 
 export function buildSchema(hass?: HomeAssistant, config?: RoomCardConfig): Schema[] {
   const t = (key: string): string => localize(hass, `editor.${key}`);
-  const buttons = (entityIdList(config?.entities) ?? []).map((id, i) => buttonSchema(hass, id, i));
-  const alerts = (entityIdList(config?.alerts) ?? []).map((id, i) => alertSchema(hass, id, i));
+  const items = (list: EntityConfigLike[] | undefined) => (list ?? []).map(normalizeEntity);
+  const buttons = items(config?.entities).map((conf, i) => buttonSchema(hass, conf, i));
+  const alerts = items(config?.alerts).map((conf, i) => alertSchema(hass, conf, i));
   return [
     { name: 'area', selector: { area: {} } },
     {
@@ -192,7 +231,7 @@ export function buildSchema(hass?: HomeAssistant, config?: RoomCardConfig): Sche
             entity: {
               multiple: true,
               reorder: true,
-              filter: { domain: ['binary_sensor', 'lock'] },
+              filter: { domain: ALERT_DOMAINS },
             },
           },
         },
@@ -237,6 +276,7 @@ export function toFormData(config: RoomCardConfig): Record<string, unknown> {
         const settings: Record<string, unknown> = Object.fromEntries(keys.map((k) => [k, conf[k]]));
         settings.show ??= 'always';
         settings.invert ??= false;
+        settings.group = memberIds(conf).slice(1);
         if (list === 'alerts') settings.severity ??= 'auto';
         return [`${prefix}${conf.entity}`, settings];
       }),
@@ -269,17 +309,26 @@ function applySection(
   settings: unknown,
 ): EntityConfigLike {
   if (!settings || typeof settings !== 'object') return item;
-  // Keep the entity's other options; take this section's keys from the form.
+  const form = settings as Record<string, unknown>;
+  const { entity, ...rest } = normalizeEntity(item);
+  // Keep the entity's other options; take this section's keys (and the
+  // group, which "Group with" sets) from the form.
   const conf: Record<string, unknown> = Object.fromEntries(
-    Object.entries(normalizeEntity(item)).filter(([key]) => !keys.includes(key)),
+    Object.entries(rest).filter(([key]) => key !== 'group' && !keys.includes(key)),
   );
   for (const key of keys) {
-    const val = (settings as Record<string, unknown>)[key];
+    const val = form[key];
     if (val !== undefined && val !== '' && SECTION_DEFAULTS[key] !== val) conf[key] = val;
   }
-  if (Object.keys(conf).length === 1) return normalizeEntity(item).entity;
-  // The form's values are untyped; this is where they become entity options.
-  return conf as unknown as EntityConfig;
+  // "Group with": the item's own entity first, then the others once each.
+  const picked = Array.isArray(form.group) ? (form.group as unknown[]) : [];
+  const others = [...new Set(picked.filter((id): id is string => typeof id === 'string'))].filter(
+    (id) => id !== entity,
+  );
+  if (others.length > 0) return { group: [entity, ...others], ...conf };
+  if (Object.keys(conf).length === 0) return entity;
+  // The form's values are untyped; every option of an item is optional.
+  return { entity, ...conf };
 }
 
 const DEFAULTS: Record<string, unknown> = {

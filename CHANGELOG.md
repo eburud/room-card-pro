@@ -6,6 +6,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `group` shows several entities as one alert or button, on while any member
+  is on, for example a group of locks that is on while any lock is unlocked.
+  The label tells how many members are on. A tap on a button group toggles
+  all of it. In the visual editor, "Group with" in a button's or alert's
+  section makes it a group.
+
+### Changed
+
+- Larger alert icons, with a tap area that fills each slot on the ring. An
+  error's pulse grows a little less, so it does not touch its neighbors.
+
 ## [1.0.15] - 2026-12-22
 
 ### Changed

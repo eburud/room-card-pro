@@ -423,6 +423,86 @@ describe('room-card-pro', () => {
     });
   });
 
+  it('shows a group of locks as one alert, on while any is unlocked', async () => {
+    const card = await mount({
+      name: 'Hall',
+      alerts: [{ group: ['lock.front', 'lock.back'], name: 'Locks', severity: 'warning' }],
+    });
+    const alert = () => at($$(card, '.alert'), 0);
+    expect(alert().classList.contains('active')).toBe(true);
+    expect(alert().classList.contains('warning')).toBe(true);
+    expect(alert().getAttribute('aria-label')).toBe('Alert: Locks (1 of 2)');
+
+    card.hass = withState(card.hass!, 'lock.back', 'locked');
+    await card.updateComplete;
+    expect(alert().classList.contains('active')).toBe(false);
+    expect(alert().getAttribute('aria-label')).toBe('Locks: locked');
+  });
+
+  it('toggles a group of buttons together', async () => {
+    const callService = vi.fn(() => Promise.resolve());
+    const card = await mount(
+      { name: 'Den', entities: [{ group: ['light.lamp', 'light.ceiling'], name: 'Lights' }] },
+      makeHass({ callService }),
+    );
+    const listener = listen();
+    card.addEventListener('hass-action', listener);
+    const button = () => $(card, '.button')!;
+    expect(button().getAttribute('aria-label')).toBe('Lights: on (1 of 2)');
+    expect(button().getAttribute('aria-pressed')).toBe('true');
+    button().click();
+    expect(callService).toHaveBeenLastCalledWith('homeassistant', 'turn_off', {
+      entity_id: ['light.lamp', 'light.ceiling'],
+    });
+
+    card.hass = withState(card.hass!, 'light.ceiling', 'off');
+    await card.updateComplete;
+    button().click();
+    expect(callService).toHaveBeenLastCalledWith('homeassistant', 'turn_on', {
+      entity_id: ['light.lamp', 'light.ceiling'],
+    });
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('locks and unlocks a group of locks set to toggle', async () => {
+    const callService = vi.fn(() => Promise.resolve());
+    const card = await mount(
+      {
+        name: 'Hall',
+        entities: [{ group: ['lock.front', 'lock.back'], tap_action: { action: 'toggle' } }],
+      },
+      makeHass({ callService }),
+    );
+    $(card, '.button')!.click();
+    expect(callService).toHaveBeenLastCalledWith('lock', 'lock', {
+      entity_id: ['lock.front', 'lock.back'],
+    });
+    card.hass = withState(card.hass!, 'lock.back', 'locked');
+    await card.updateComplete;
+    $(card, '.button')!.click();
+    expect(callService).toHaveBeenLastCalledWith('lock', 'unlock', {
+      entity_id: ['lock.front', 'lock.back'],
+    });
+  });
+
+  it('opens the first member on tap of a lock group', async () => {
+    const card = await mount({ name: 'Hall', entities: [{ group: ['lock.front', 'lock.back'] }] });
+    const listener = listen();
+    card.addEventListener('hass-action', listener);
+    $(card, '.button')!.click();
+    expect(actionOf(listener).config).toMatchObject({
+      entity: 'lock.front',
+      tap_action: { action: 'more-info' },
+    });
+  });
+
+  it('shows a missing button when no group member exists', async () => {
+    const card = await mount({ name: 'Den', entities: [{ group: ['light.x', 'light.y'] }] });
+    expect($(card, '.button.missing')?.getAttribute('aria-label')).toBe(
+      'Entity not found: light.x',
+    );
+  });
+
   it('opens more-info on hold', async () => {
     vi.useFakeTimers();
     const card = await mount({ area: 'living_room' });

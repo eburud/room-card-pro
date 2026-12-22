@@ -212,7 +212,8 @@ The `area` option needs the area ID, not its name. You can find it in the area's
 
 | Option              | Type             | Default                                    | Description                                                                                                                                                  |
 | ------------------- | ---------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `entity`            | string           | **required**                               | Entity ID.                                                                                                                                                   |
+| `entity`            | string           | **required**, unless `group` is set        | Entity ID.                                                                                                                                                   |
+| `group`             | list             |                                            | Several entity IDs shown as one alert or button, in place of `entity`. See [Groups](#groups).                                                                |
 | `name`              | string           | Friendly name                              | Button tooltip and screen-reader label.                                                                                                                      |
 | `icon`              | string           | State icon                                 | Button icon.                                                                                                                                                 |
 | `color`             | string           | State color of the domain                  | Button color while on: a Home Assistant color name or any CSS color.                                                                                         |
@@ -282,6 +283,42 @@ entities:
   - entity: switch.pump
     invert: true
 ```
+
+#### Groups
+
+Set `group` instead of `entity` to show several entities as one alert or
+button. The group is on while one or more of its members is on: a group of
+locks is on while any lock is unlocked, a group of lights while any light is
+on. The icon shows the state of a member that is on, and the label tells how
+many are on, such as "1 of 3".
+
+```yaml
+alerts:
+  - group: [lock.front_door, lock.back_door, lock.garage]
+    name: Locks
+    severity: warning
+entities:
+  - group: [light.ceiling, light.floor_lamp]
+    name: Lights
+```
+
+- **Severity.** Without `severity`, an alert group is an error while one of
+  its members would be: a jammed lock, or a leak or other danger sensor that
+  is on. With `severity`, the group uses that.
+- **Tap.** A tap on a button group toggles all of it: if any member is on,
+  all turn off, otherwise all turn on. Locks lock and unlock the same way.
+  Groups of locks and other devices that a tap does not toggle open the first
+  member's more-info dialog instead; set `tap_action: { action: toggle }` to
+  toggle them. An alert group's tap opens the first member's more-info.
+- **Options.** `name`, `icon`, `color`, `severity`, `show` and `invert` work
+  as for one entity, with `invert` applied to each member. Without `name`, the
+  group is named after its members.
+- **Unavailable.** The group is unavailable only when all its members are.
+
+In the visual editor, open the section of a button or alert and pick more
+entities in **Group with**. The item becomes a group, with its own entity as
+the first member, and keeps its place in the list. Clear **Group with** to
+make it one entity again. Removing the item from the list removes the group.
 
 #### When an alert or button shows
 
@@ -379,6 +416,10 @@ Assistant reports them, usually within a second.
   takes them from the area, pick them in the list first.
 - **At least three rows.** In sections dashboards the card needs three rows
   to fit four buttons.
+- **A group shows as its first member in the editor.** In the Devices and
+  Alerts lists a group has one chip, for its first member. Its section title
+  tells how many entities it has. To make another member the first, remove
+  the group and pick it again in the order you want.
 - **Alerts are binary sensors and locks.** Only `binary_sensor` and `lock`
   entities can be alerts. A binary sensor counts as on only when its state is
   `on`, a lock when it is not locked. Locks are not added from the area.

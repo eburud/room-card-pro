@@ -103,6 +103,7 @@ describe('editor data mapping', () => {
       (f) => (f.schema as Schema[] | undefined) ?? [f],
     );
     expect(fields.map((f) => f.name)).toEqual([
+      'group',
       'name',
       'icon',
       'color',
@@ -167,7 +168,7 @@ describe('editor data mapping', () => {
       .schema as Schema[];
     const sections = devices.filter((s) => (s.name as string).startsWith(ALERT_PREFIX));
     expect(sections.map((s) => s.title)).toEqual(['Alert 1: Window', 'Alert 2: Motion']);
-    const severity = (at(sections, 0).schema as Schema[])[0] as {
+    const severity = (at(sections, 0).schema as Schema[]).find((f) => f.name === 'severity') as {
       selector: { select: { options: { value: string }[] } };
     };
     expect(severity.selector.select.options.map((o) => o.value)).toEqual([
@@ -202,6 +203,78 @@ describe('editor data mapping', () => {
       'inactive',
     ]);
     expect(Object.keys(next).some((k) => k.startsWith(ALERT_PREFIX))).toBe(false);
+  });
+
+  it('shows a group as its first member, with the others in Group with', () => {
+    const group = { group: ['light.b', 'light.c'], name: 'Lights' };
+    const config = { ...base, entities: ['light.a', group] };
+    const data = toFormData(config);
+    expect(data.entities).toEqual(['light.a', 'light.b']);
+    expect(data[`${BUTTON_PREFIX}light.b`]).toMatchObject({ group: ['light.c'], name: 'Lights' });
+    expect(data[`${BUTTON_PREFIX}light.a`]).toMatchObject({ group: [] });
+    // Saving the form unchanged keeps the group, and a reorder moves it whole.
+    expect(fromFormData(config, data).entities).toEqual(['light.a', group]);
+    const reordered = fromFormData(config, { ...data, entities: ['light.b', 'light.a'] });
+    expect(reordered.entities).toEqual([group, 'light.a']);
+    // Removing the first member removes the group.
+    expect(fromFormData(config, { ...data, entities: ['light.a'] }).entities).toEqual(['light.a']);
+  });
+
+  it('makes a group from Group with, and one entity again when cleared', () => {
+    const config = {
+      ...base,
+      entities: [{ entity: 'light.a', icon: 'mdi:lamp' }, 'light.b'],
+      alerts: [{ group: ['lock.a', 'lock.b'], severity: 'warning' as const }],
+    };
+    const data = toFormData(config);
+    const next = fromFormData(config, {
+      ...data,
+      [`${BUTTON_PREFIX}light.a`]: {
+        ...(data[`${BUTTON_PREFIX}light.a`] as object),
+        // Duplicates and the item's own entity are dropped.
+        group: ['light.c', 'light.a', 'light.c', 'light.d'],
+      },
+      [`${ALERT_PREFIX}lock.a`]: { ...(data[`${ALERT_PREFIX}lock.a`] as object), group: [] },
+    });
+    expect(next.entities).toEqual([
+      { group: ['light.a', 'light.c', 'light.d'], icon: 'mdi:lamp' },
+      'light.b',
+    ]);
+    expect(next.alerts).toEqual([{ entity: 'lock.a', severity: 'warning' }]);
+    // A cleared group with no other options becomes a plain id.
+    const plain = fromFormData(
+      { ...base, entities: [{ group: ['light.a', 'light.b'] }] },
+      { entities: ['light.a'], [`${BUTTON_PREFIX}light.a`]: { group: undefined } },
+    );
+    expect(plain.entities).toEqual(['light.a']);
+  });
+
+  it('titles a group section with its size and offers only alert domains', () => {
+    const config = {
+      ...base,
+      entities: [{ group: ['light.ceiling', 'light.lamp'] }],
+      alerts: [{ group: ['lock.front', 'lock.back', 'lock.x'], name: 'Locks' }],
+    };
+    const schema = buildSchema(makeHass(), config);
+    const section = (title: string, prefix: string) =>
+      (schema.find((s) => s.title === title)!.schema as Schema[]).filter((s) =>
+        (s.name as string).startsWith(prefix),
+      );
+    const [button] = section('Devices', BUTTON_PREFIX);
+    const [alert] = section('Alerts', ALERT_PREFIX);
+    expect(button!.title).toBe('Button 1: Ceiling (2 entities)');
+    expect(alert!.title).toBe('Alert 1: Locks (3 entities)');
+    const picker = (s: Schema) =>
+      (
+        (s.schema as Schema[]).find((f) => f.name === 'group')!.selector as {
+          entity: Record<string, unknown>;
+        }
+      ).entity;
+    expect(picker(button!)).toEqual({ multiple: true, exclude_entities: ['light.ceiling'] });
+    expect(picker(alert!)).toMatchObject({ filter: { domain: ['binary_sensor', 'lock'] } });
+    // A group of lights toggles on tap by default, like a single light.
+    const tap = (button!.schema as Schema[]).find((f) => f.name === 'tap_action')!.selector;
+    expect(tap).toEqual({ ui_action: { default_action: 'toggle' } });
   });
 
   it('maps invert to a switch and drops it when off', () => {

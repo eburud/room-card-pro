@@ -1,10 +1,12 @@
 import { DOUBLE_TAP_WINDOW_MS, HOLD_DELAY_MS } from './const';
-import type { ActionConfig } from './types';
+import type { ActionConfig, HomeAssistant } from './types';
 
 export type ActionKind = 'tap' | 'hold' | 'double_tap';
 
 export interface ActionTarget {
   entity?: string;
+  /** A group's members: its toggle acts on all of them. */
+  group?: string[];
   tap_action?: ActionConfig;
   hold_action?: ActionConfig;
   double_tap_action?: ActionConfig;
@@ -19,6 +21,19 @@ export function runAction(node: EventTarget, config: ActionTarget, action: Actio
   const actionConfig = config[`${action}_action`];
   if (!actionConfig || actionConfig.action === 'none') return;
   fireEvent(node, 'hass-action', { config, action });
+}
+
+/**
+ * Toggles a group together: off (or locked) if any member is on, else all on
+ * (or unlocked). Locks use the lock services, everything else Home
+ * Assistant's own turn_on and turn_off.
+ */
+export function toggleGroup(hass: HomeAssistant, ids: string[], anyOn: boolean): void {
+  const locks = ids.every((id) => id.startsWith('lock.'));
+  const [domain, service] = locks
+    ? ['lock', anyOn ? 'lock' : 'unlock']
+    : ['homeassistant', anyOn ? 'turn_off' : 'turn_on'];
+  void hass.callService?.(domain, service, { entity_id: ids });
 }
 
 export function hasAction(config?: ActionConfig): boolean {

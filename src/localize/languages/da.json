@@ -3,7 +3,8 @@
     "unavailable": "Ikke tilgængelig",
     "entity_not_found": "Entiteten blev ikke fundet: {entity}",
     "no_area": "Området blev ikke fundet: {area}",
-    "alert": "Alarm"
+    "alert": "Alarm",
+    "group_count": "{on} af {total}"
   },
   "editor": {
     "area": "Område",
@@ -26,9 +27,10 @@
     "section_interactions": "Interaktioner",
     "helper": {
       "sensors": "Træk for at ændre rækkefølgen. Temperatur og fugtighed kommer først, medmindre du også tilføjer dem her: så får de den plads.",
-      "entities": "Op til fire knapper, oppefra og ned. Træk for at ændre rækkefølgen. Knapper, der kun vises, når de er tændt eller kun når de er slukket, kommer først, over dem, der altid vises; bliver der for mange, skjules de sidste, der altid vises. Åbn en knap nedenfor for at vælge navn, ikon, farve, hvornår den vises, og handlinger.",
-      "alerts": "Op til seks ikoner rundt om rumikonet, fra venstre mod højre. Træk for at ændre rækkefølgen. Alarmer, der kun vises, når de er tændt eller kun når de er slukket, kommer først, før dem, der altid vises; bliver der for mange, skjules de sidste, der altid vises. Åbn en alarm nedenfor for at vælge alvorlighed, hvornår den vises, navn, ikon og handling.",
-      "invert": "Fremhævet når slukket og dæmpet når tændt. \"Kun når tændt\" betyder så når den er fremhævet."
+      "entities": "Op til fire knapper, oppefra og ned. Træk for at ændre rækkefølgen. Knapper, der kun vises, når de er tændt eller kun når de er slukket, kommer først, over dem, der altid vises; bliver der for mange, skjules de sidste, der altid vises. Åbn en knap nedenfor for at vælge navn, ikon, farve, hvornår den vises, og handlinger. Brug \"Gruppér med\" i en sektion for at lave én knap til flere enheder.",
+      "alerts": "Op til seks ikoner rundt om rumikonet, fra venstre mod højre. Træk for at ændre rækkefølgen. Alarmer, der kun vises, når de er tændt eller kun når de er slukket, kommer først, før dem, der altid vises; bliver der for mange, skjules de sidste, der altid vises. Åbn en alarm nedenfor for at vælge alvorlighed, hvornår den vises, navn, ikon og handling. Brug \"Gruppér med\" i en sektion for at lave ét ikon til flere sensorer eller låse.",
+      "invert": "Fremhævet når slukket og dæmpet når tændt. \"Kun når tændt\" betyder så når den er fremhævet.",
+      "group": "Vælg flere entiteter, der skal vises sammen med denne som ét ikon. Det er tændt, når en af dem er tændt. Ryd for kun at vise denne."
     },
     "button_title": "Knap {n}: {name}",
     "button_name": "Navn",
@@ -56,7 +58,10 @@
     "show_inactive": "Kun når slukket",
     "button_show": "Vis",
     "button_invert": "Invertér",
-    "alert_invert": "Invertér"
+    "alert_invert": "Invertér",
+    "button_group": "Gruppér med",
+    "alert_group": "Gruppér med",
+    "group_count": "{count} entiteter"
   },
   "error": {
     "invalid_config": "Ugyldig konfiguration",
@@ -66,6 +71,7 @@
     "invalid_list_item": "'{key}[{i}]' er ikke et gyldigt entitets-ID",
     "invalid_show": "'{key}[{i}].show' skal være always, active eller inactive",
     "invalid_invert": "'{key}[{i}].invert' skal være true eller false",
+    "invalid_group": "'{key}[{i}].group' skal være en liste med entitets-id'er, uden 'entity'",
     "invalid_severity": "'alerts[{i}].severity' skal være error, warning, info eller none"
   }
 }

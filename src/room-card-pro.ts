@@ -2,7 +2,7 @@ import { LitElement, html, nothing, type PropertyValues, type TemplateResult } f
 import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { GestureHandler, hasAction, runAction, type ActionTarget } from './actions';
+import { GestureHandler, hasAction, runAction, toggleGroup, type ActionTarget } from './actions';
 import { CARD_TAG, CARD_VERSION, EDITOR_TAG } from './const';
 import './editor';
 import {
@@ -11,13 +11,16 @@ import {
   computeDomain,
   entityName,
   formatState,
+  groupCount,
   hasRelevantChange,
   alertHighlighted,
   buttonHighlighted,
   isActive,
   isUnavailable,
   lockColor,
+  memberIds,
   resolveColor,
+  shownMember,
   stateColor,
   visibleAlerts,
   visibleButtons,
@@ -117,6 +120,12 @@ export class RoomCardPro extends LitElement {
     const ref = { target };
     const handler = new GestureHandler(
       (action) => {
+        const { group } = ref.target;
+        if (group && this.hass && ref.target[`${action}_action`]?.action === 'toggle') {
+          const anyOn = group.some((id) => isActive(this.hass?.states[id]));
+          toggleGroup(this.hass, group, anyOn);
+          return;
+        }
         runAction(this, ref.target, action);
       },
       () => ({
@@ -136,7 +145,9 @@ export class RoomCardPro extends LitElement {
     /* v8 ignore next */
     if (!config || !room || !hass) return nothing;
 
-    const anyActive = room.entities.some((e) => buttonHighlighted(e, hass.states[e.entity]));
+    const anyActive = room.entities.some((e) =>
+      buttonHighlighted(e, shownMember(hass, e, 'button')),
+    );
     const highlight = (config.highlight_active ?? true) && anyActive;
     const accent = resolveColor(config.color);
     const missingArea =
@@ -228,18 +239,19 @@ export class RoomCardPro extends LitElement {
     conf: EntityConfig,
     pos: { x: number; y: number },
   ): TemplateResult {
-    const stateObj = hass.states[conf.entity];
+    const stateObj = shownMember(hass, conf, 'alert');
     const target: ActionTarget = {
       ...conf,
       tap_action: conf.tap_action ?? { action: 'more-info' },
     };
-    const g = this._gesture(`alert:${conf.entity}`, target);
+    const g = this._gesture(`alert:${memberIds(conf).join(',')}`, target);
     const name = entityName(hass, conf);
     const active = alertHighlighted(conf, stateObj);
     const unavailable = isUnavailable(stateObj);
+    const count = conf.group ? ` (${countText(hass, conf, 'alert')})` : '';
     const label = active
-      ? `${localize(hass, 'card.alert')}: ${name}`
-      : `${name}: ${unavailable || !stateObj ? localize(hass, 'card.unavailable') : formatState(hass, stateObj)}`;
+      ? `${localize(hass, 'card.alert')}: ${name}${count}`
+      : `${name}: ${!stateObj || unavailable ? localize(hass, 'card.unavailable') : formatState(hass, stateObj)}`;
     const severity = active ? alertSeverity(conf, stateObj) : undefined;
     return html`<button
       class=${classMap({
@@ -270,7 +282,7 @@ export class RoomCardPro extends LitElement {
   }
 
   private _renderButton(hass: HomeAssistant, raw: EntityConfig): TemplateResult {
-    const stateObj = hass.states[raw.entity];
+    const stateObj = shownMember(hass, raw, 'button');
     if (!stateObj) {
       const msg = localize(hass, 'card.entity_not_found', { entity: raw.entity });
       return html`<div class="button missing" role="img" title=${msg} aria-label=${msg}>
@@ -279,14 +291,14 @@ export class RoomCardPro extends LitElement {
     }
     const conf = withDefaultActions(raw);
     const unavailable = isUnavailable(stateObj);
-    const active = isActive(stateObj);
+    const active = memberIds(conf).some((id) => isActive(hass.states[id]));
     const highlighted = buttonHighlighted(conf, stateObj);
     const name = entityName(hass, conf);
-    const stateText = unavailable
-      ? localize(hass, 'card.unavailable')
-      : formatState(hass, stateObj);
-    const domain = computeDomain(conf.entity);
-    const g = this._gesture(`button:${conf.entity}`, conf);
+    const count = conf.group ? ` (${countText(hass, conf, 'button')})` : '';
+    const stateText =
+      (unavailable ? localize(hass, 'card.unavailable') : formatState(hass, stateObj)) + count;
+    const domain = computeDomain(stateObj.entity_id);
+    const g = this._gesture(`button:${memberIds(conf).join(',')}`, conf);
 
     return html`<button
       class=${classMap({ button: true, on: highlighted, unavailable })}
@@ -315,6 +327,11 @@ export class RoomCardPro extends LitElement {
       }
     </button>`;
   }
+}
+
+/** "1 of 3": how many of a group's members are highlighted. */
+function countText(hass: HomeAssistant, conf: EntityConfig, kind: 'alert' | 'button'): string {
+  return localize(hass, 'card.group_count', groupCount(hass, conf, kind));
 }
 
 /** Keeps a press on a button from starting the card's own hold timer. */

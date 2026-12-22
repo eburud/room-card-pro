@@ -12,6 +12,9 @@ import {
   formatState,
   hasRelevantChange,
   isActive,
+  groupCount,
+  memberIds,
+  shownMember,
   alertHighlighted,
   buttonHighlighted,
   isAlertOn,
@@ -59,6 +62,26 @@ describe('validateConfig', () => {
     [
       { type: 'x', name: 'A', entities: [{ entity: 'light.a', show: 'never' }] },
       "'entities[0].show' must be always, active or inactive",
+    ],
+    [
+      { type: 'x', name: 'A', alerts: [{ group: [] }] },
+      "'alerts[0].group' must be a list of entity ids, without 'entity'",
+    ],
+    [
+      { type: 'x', name: 'A', entities: [{ group: ['light.a', 'nope'] }] },
+      "'entities[0].group' must be a list of entity ids, without 'entity'",
+    ],
+    [
+      { type: 'x', name: 'A', entities: [{ entity: 'light.a', group: ['light.b'] }] },
+      "'entities[0].group' must be a list of entity ids, without 'entity'",
+    ],
+    [
+      { type: 'x', name: 'A', alerts: [{ group: 'lock.a' }] },
+      "'alerts[0].group' must be a list of entity ids, without 'entity'",
+    ],
+    [
+      { type: 'x', name: 'A', sensors: [{ group: ['sensor.a'] }] },
+      "'sensors[0]' is not a valid entity id",
     ],
     [
       { type: 'x', name: 'A', alerts: [{ entity: 'binary_sensor.b', invert: 'yes' }] },
@@ -281,6 +304,93 @@ describe('resolveColor', () => {
     expect(resolveColor('none')).toBeUndefined();
     expect(resolveColor('deep-purple')).toBe('var(--deep-purple-color)');
     expect(resolveColor('#123456')).toBe('#123456');
+  });
+});
+
+describe('groups', () => {
+  const locks = { entity: 'lock.front', group: ['lock.front', 'lock.back'] };
+
+  it('accepts groups in devices and alerts', () => {
+    expect(
+      validateConfig({
+        type: 'x',
+        name: 'A',
+        entities: [{ group: ['light.a', 'light.b'] }],
+        alerts: [{ group: ['lock.a'], name: 'Locks' }],
+      }),
+    ).toBeTruthy();
+  });
+
+  it('uses the first member as the entity', () => {
+    expect(normalizeEntity({ group: ['lock.b', 'lock.a'] })).toEqual({
+      entity: 'lock.b',
+      group: ['lock.b', 'lock.a'],
+    });
+    expect(memberIds({ entity: 'light.a' })).toEqual(['light.a']);
+    // Validation rejects an item with neither; normalizing still gives a string.
+    expect(normalizeEntity({}).entity).toBe('');
+  });
+
+  it('shows a member that is on, and counts them', () => {
+    const hass = makeHass();
+    // front is locked, back is unlocked.
+    expect(shownMember(hass, locks, 'alert')?.entity_id).toBe('lock.back');
+    expect(groupCount(hass, locks, 'alert')).toEqual({ on: 1, total: 2 });
+    const lights = { entity: 'light.lamp', group: ['light.lamp', 'light.ceiling'] };
+    expect(shownMember(hass, lights, 'button')?.entity_id).toBe('light.ceiling');
+    expect(groupCount(hass, lights, 'button')).toEqual({ on: 1, total: 2 });
+  });
+
+  it('shows an erroring member first, then the first available one', () => {
+    const hass = withState(makeHass(), 'lock.front', 'jammed');
+    expect(
+      shownMember(hass, { ...locks, group: ['lock.back', 'lock.front'] }, 'alert')?.state,
+    ).toBe('jammed');
+    const off = { entity: 'switch.fan', group: ['switch.fan', 'light.lamp', 'light.gone'] };
+    expect(shownMember(hass, off, 'button')?.entity_id).toBe('light.lamp');
+    const gone = { entity: 'light.gone', group: ['light.gone', 'switch.fan'] };
+    expect(shownMember(hass, gone, 'button')?.entity_id).toBe('switch.fan');
+    expect(shownMember(hass, { entity: 'light.x', group: ['light.x'] }, 'button')).toBeUndefined();
+  });
+
+  it('is on while any member is on, and follows invert per member', () => {
+    const hass = makeHass();
+    expect(visibleAlerts(hass, [{ ...locks, show: 'active' }]).map((a) => a.entity)).toEqual([
+      'lock.front',
+    ]);
+    const locked = withState(hass, 'lock.back', 'locked');
+    expect(visibleAlerts(locked, [{ ...locks, show: 'active' }])).toEqual([]);
+    expect(visibleAlerts(locked, [{ ...locks, show: 'active', invert: true }])).toHaveLength(1);
+  });
+
+  it('names a group after its members and tracks them all', () => {
+    const hass = makeHass();
+    expect(entityName(hass, { entity: 'lock.front', group: ['lock.front', 'lock.x'] })).toBe(
+      'Front door, lock.x',
+    );
+    const room = resolveRoom(hass, {
+      type: 'x',
+      name: 'A',
+      alerts: [{ group: ['lock.a', 'lock.b'] }],
+    });
+    expect(trackedEntityIds(room)).toEqual(expect.arrayContaining(['lock.a', 'lock.b']));
+  });
+
+  it('toggles a group by default only when every member toggles', () => {
+    const lights = { entity: 'light.a', group: ['light.a', 'switch.b'] };
+    expect(withDefaultActions(lights).tap_action).toEqual({ action: 'toggle' });
+    expect(withDefaultActions(locks).tap_action).toEqual({ action: 'more-info' });
+  });
+
+  it('lists a group in the editor as its first member', () => {
+    const group = { group: ['light.b', 'light.c'] };
+    const existing = ['light.a', group, 'light.d'];
+    expect(entityIdList(existing)).toEqual(['light.a', 'light.b', 'light.d']);
+    expect(mergeEntityList(existing, ['light.d', 'light.b', 'light.e'])).toEqual([
+      'light.d',
+      group,
+      'light.e',
+    ]);
   });
 });
 

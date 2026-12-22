@@ -3,7 +3,8 @@
     "unavailable": "Inte tillgänglig",
     "entity_not_found": "Entiteten hittades inte: {entity}",
     "no_area": "Området hittades inte: {area}",
-    "alert": "Larm"
+    "alert": "Larm",
+    "group_count": "{on} av {total}"
   },
   "editor": {
     "area": "Område",
@@ -26,9 +27,10 @@
     "section_interactions": "Interaktioner",
     "helper": {
       "sensors": "Dra för att ändra ordningen. Temperatur och fuktighet kommer först, om du inte också lägger till dem här: då får de den platsen.",
-      "entities": "Upp till fyra knappar, uppifrån och ned. Dra för att ändra ordningen. Knappar som bara visas när de är på eller bara när de är av kommer först, ovanför dem som alltid visas; blir de för många döljs de sista som alltid visas. Öppna en knapp nedan för att välja namn, ikon, färg, när den visas och åtgärder.",
-      "alerts": "Upp till sex ikoner runt rumsikonen, från vänster till höger. Dra för att ändra ordningen. Larm som bara visas när de är på eller bara när de är av kommer först, före dem som alltid visas; blir de för många döljs de sista som alltid visas. Öppna ett larm nedan för att välja allvarlighetsgrad, när det visas, namn, ikon och åtgärd.",
-      "invert": "Markerad när av och dämpad när på. ”Bara när på” betyder då när den är markerad."
+      "entities": "Upp till fyra knappar, uppifrån och ned. Dra för att ändra ordningen. Knappar som bara visas när de är på eller bara när de är av kommer först, ovanför dem som alltid visas; blir de för många döljs de sista som alltid visas. Öppna en knapp nedan för att välja namn, ikon, färg, när den visas och åtgärder. Använd ”Gruppera med” i ett avsnitt för att göra en knapp för flera enheter.",
+      "alerts": "Upp till sex ikoner runt rumsikonen, från vänster till höger. Dra för att ändra ordningen. Larm som bara visas när de är på eller bara när de är av kommer först, före dem som alltid visas; blir de för många döljs de sista som alltid visas. Öppna ett larm nedan för att välja allvarlighetsgrad, när det visas, namn, ikon och åtgärd. Använd ”Gruppera med” i ett avsnitt för att göra en ikon för flera sensorer eller lås.",
+      "invert": "Markerad när av och dämpad när på. ”Bara när på” betyder då när den är markerad.",
+      "group": "Välj fler entiteter att visa tillsammans med den här som en ikon. Den är på när någon av dem är på. Töm för att visa bara den här."
     },
     "button_title": "Knapp {n}: {name}",
     "button_name": "Namn",
@@ -56,7 +58,10 @@
     "show_inactive": "Bara när av",
     "button_show": "Visa",
     "button_invert": "Invertera",
-    "alert_invert": "Invertera"
+    "alert_invert": "Invertera",
+    "button_group": "Gruppera med",
+    "alert_group": "Gruppera med",
+    "group_count": "{count} entiteter"
   },
   "error": {
     "invalid_config": "Ogiltig konfiguration",
@@ -66,6 +71,7 @@
     "invalid_list_item": "'{key}[{i}]' är inte ett giltigt entitets-ID",
     "invalid_show": "'{key}[{i}].show' måste vara always, active eller inactive",
     "invalid_invert": "'{key}[{i}].invert' måste vara true eller false",
+    "invalid_group": "'{key}[{i}].group' måste vara en lista med entitets-ID:n, utan 'entity'",
     "invalid_severity": "'alerts[{i}].severity' måste vara error, warning, info eller none"
   }
 }

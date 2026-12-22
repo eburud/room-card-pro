@@ -56,7 +56,13 @@ export interface ActionConfig {
 }
 
 export interface EntityConfig {
+  /** The entity, or for a group its first member (used for more-info). */
   entity: string;
+  /**
+   * Several entities shown as one alert or button: on while any member is on.
+   * Set instead of `entity`.
+   */
+  group?: string[];
   name?: string;
   icon?: string;
   /** Button color while on; defaults to the domain's state color. */
@@ -83,7 +89,10 @@ export interface EntityConfig {
 
 export type AlertSeverity = 'error' | 'warning' | 'info' | 'none';
 
-export type EntityConfigLike = string | EntityConfig;
+/** An item as written in the config: `entity` may be left out when `group` is set. */
+export type EntityItem = Omit<EntityConfig, 'entity'> & { entity?: string };
+
+export type EntityConfigLike = string | EntityItem;
 
 export interface RoomCardConfig {
   type: string;

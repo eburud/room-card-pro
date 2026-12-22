@@ -3,7 +3,8 @@
     "unavailable": "Utilgjengelig",
     "entity_not_found": "Fant ikke entiteten: {entity}",
     "no_area": "Fant ikke området: {area}",
-    "alert": "Varsel"
+    "alert": "Varsel",
+    "group_count": "{on} av {total}"
   },
   "editor": {
     "area": "Område",
@@ -26,9 +27,10 @@
     "section_interactions": "Interaksjoner",
     "helper": {
       "sensors": "Dra for å endre rekkefølgen. Temperatur og fuktighet kommer først, med mindre du også legger dem til her: da får de den plassen.",
-      "entities": "Opptil fire knapper, ovenfra og ned. Dra for å endre rekkefølgen. Knapper som bare vises når de er på eller bare når de er av, kommer først, over dem som alltid vises; blir det for mange, skjules de siste som alltid vises. Åpne en knapp nedenfor for å velge navn, ikon, farge, når den vises og handlinger.",
-      "alerts": "Opptil seks ikoner rundt romikonet, fra venstre mot høyre. Dra for å endre rekkefølgen. Varsler som bare vises når de er på eller bare når de er av, kommer først, foran dem som alltid vises; blir det for mange, skjules de siste som alltid vises. Åpne et varsel nedenfor for å velge alvorlighet, når det vises, navn, ikon og handling.",
-      "invert": "Uthevet når av og dempet når på. «Bare når på» betyr da når den er uthevet."
+      "entities": "Opptil fire knapper, ovenfra og ned. Dra for å endre rekkefølgen. Knapper som bare vises når de er på eller bare når de er av, kommer først, over dem som alltid vises; blir det for mange, skjules de siste som alltid vises. Åpne en knapp nedenfor for å velge navn, ikon, farge, når den vises og handlinger. Bruk «Grupper med» i en seksjon for å lage én knapp for flere enheter.",
+      "alerts": "Opptil seks ikoner rundt romikonet, fra venstre mot høyre. Dra for å endre rekkefølgen. Varsler som bare vises når de er på eller bare når de er av, kommer først, foran dem som alltid vises; blir det for mange, skjules de siste som alltid vises. Åpne et varsel nedenfor for å velge alvorlighet, når det vises, navn, ikon og handling. Bruk «Grupper med» i en seksjon for å lage ett ikon for flere sensorer eller låser.",
+      "invert": "Uthevet når av og dempet når på. «Bare når på» betyr da når den er uthevet.",
+      "group": "Velg flere entiteter som skal vises sammen med denne som ett ikon. Det er på når en av dem er på. Tøm for å vise bare denne."
     },
     "button_title": "Knapp {n}: {name}",
     "button_name": "Navn",
@@ -56,7 +58,10 @@
     "show_inactive": "Bare når av",
     "button_show": "Vis",
     "button_invert": "Inverter",
-    "alert_invert": "Inverter"
+    "alert_invert": "Inverter",
+    "button_group": "Grupper med",
+    "alert_group": "Grupper med",
+    "group_count": "{count} entiteter"
   },
   "error": {
     "invalid_config": "Ugyldig konfigurasjon",
@@ -66,6 +71,7 @@
     "invalid_list_item": "'{key}[{i}]' er ikke en gyldig entitets-ID",
     "invalid_show": "'{key}[{i}].show' må være always, active eller inactive",
     "invalid_invert": "'{key}[{i}].invert' må være true eller false",
+    "invalid_group": "'{key}[{i}].group' må være en liste med entitets-ID-er, uten 'entity'",
     "invalid_severity": "'alerts[{i}].severity' må være error, warning, info eller none"
   }
 }

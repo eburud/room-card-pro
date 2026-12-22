@@ -19,6 +19,7 @@ import type {
   AlertSeverity,
   EntityConfig,
   EntityConfigLike,
+  EntityItem,
   HassEntity,
   HomeAssistant,
   ResolvedRoom,
@@ -48,17 +49,41 @@ export function computeDomain(entityId: string): string {
 }
 
 export function normalizeEntity(item: EntityConfigLike): EntityConfig {
-  return typeof item === 'string' ? { entity: item } : { ...item };
+  if (typeof item === 'string') return { entity: item };
+  return { ...item, entity: item.entity ?? item.group?.[0] ?? '' };
 }
 
-function validateEntityList(list: unknown, key: string): void {
+/** The entities an item stands for: a group's members, or its one entity. */
+export function memberIds(conf: EntityConfig): string[] {
+  return conf.group ?? [conf.entity];
+}
+
+function isEntityId(id: unknown): boolean {
+  return typeof id === 'string' && ENTITY_ID_RE.test(id);
+}
+
+function validateEntityList(list: unknown, key: string, groups: boolean): void {
   if (list === undefined) return;
   if (!Array.isArray(list)) throw new ConfigError('not_a_list', { key });
-  list.forEach((item, i) => {
-    const id = typeof item === 'string' ? item : (item as EntityConfig | null)?.entity;
-    if (typeof id !== 'string' || !ENTITY_ID_RE.test(id)) {
-      throw new ConfigError('invalid_list_item', { key, i });
+  list.forEach((item: unknown, i) => {
+    if (typeof item === 'string') {
+      if (!isEntityId(item)) throw new ConfigError('invalid_list_item', { key, i });
+      return;
     }
+    const conf = item as EntityItem | null;
+    if (groups && conf?.group !== undefined) {
+      const g: unknown = conf.group;
+      if (
+        conf.entity !== undefined ||
+        !Array.isArray(g) ||
+        g.length === 0 ||
+        !g.every(isEntityId)
+      ) {
+        throw new ConfigError('invalid_group', { key, i });
+      }
+      return;
+    }
+    if (!isEntityId(conf?.entity)) throw new ConfigError('invalid_list_item', { key, i });
   });
 }
 
@@ -75,9 +100,9 @@ export function validateConfig(config: unknown): RoomCardConfig {
       throw new ConfigError('invalid_entity', { key });
     }
   }
-  validateEntityList(c.entities, 'entities');
-  validateEntityList(c.sensors, 'sensors');
-  validateEntityList(c.alerts, 'alerts');
+  validateEntityList(c.entities, 'entities', true);
+  validateEntityList(c.sensors, 'sensors', false);
+  validateEntityList(c.alerts, 'alerts', true);
   for (const key of ['entities', 'alerts'] as const) {
     c[key]?.forEach((item, i) => {
       if (typeof item === 'string') return;
@@ -206,14 +231,61 @@ export function buttonHighlighted(conf: EntityConfig, stateObj: HassEntity | und
   return isActive(stateObj) !== (conf.invert === true);
 }
 
+/**
+ * The member whose state an item shows. For a group: a highlighted member,
+ * an erroring one first for alerts; else the first available one; else the
+ * first. A single entity is its own member. Undefined if none exists.
+ */
+export function shownMember(
+  hass: HomeAssistant,
+  conf: EntityConfig,
+  kind: 'alert' | 'button',
+): HassEntity | undefined {
+  const members = memberIds(conf)
+    .map((id) => hass.states[id])
+    .filter((s): s is HassEntity => !!s);
+  const lit = members.filter((s) =>
+    kind === 'alert' ? alertHighlighted(conf, s) : buttonHighlighted(conf, s),
+  );
+  return (
+    (kind === 'alert' ? lit.find((s) => alertSeverity(conf, s) === 'error') : undefined) ??
+    lit[0] ??
+    members.find((s) => !isUnavailable(s)) ??
+    members[0]
+  );
+}
+
+/** How many of a group's members are highlighted, and how many it has. */
+export function groupCount(
+  hass: HomeAssistant,
+  conf: EntityConfig,
+  kind: 'alert' | 'button',
+): { on: number; total: number } {
+  const ids = memberIds(conf);
+  const on = ids.filter((id) =>
+    kind === 'alert'
+      ? alertHighlighted(conf, hass.states[id])
+      : buttonHighlighted(conf, hass.states[id]),
+  ).length;
+  return { on, total: ids.length };
+}
+
 /** The alerts on the ring, at most MAX_ALERTS, by whether each is highlighted. */
 export function visibleAlerts(hass: HomeAssistant, alerts: EntityConfig[]): EntityConfig[] {
-  return visibleItems(alerts, (a) => alertHighlighted(a, hass.states[a.entity]), MAX_ALERTS);
+  return visibleItems(
+    alerts,
+    (a) => alertHighlighted(a, shownMember(hass, a, 'alert')),
+    MAX_ALERTS,
+  );
 }
 
 /** The device buttons, top to bottom, at most MAX_ENTITIES, by whether each is highlighted. */
 export function visibleButtons(hass: HomeAssistant, entities: EntityConfig[]): EntityConfig[] {
-  return visibleItems(entities, (e) => buttonHighlighted(e, hass.states[e.entity]), MAX_ENTITIES);
+  return visibleItems(
+    entities,
+    (e) => buttonHighlighted(e, shownMember(hass, e, 'button')),
+    MAX_ENTITIES,
+  );
 }
 
 /**
@@ -279,8 +351,9 @@ export function formatState(hass: HomeAssistant, stateObj: HassEntity): string {
 
 export function entityName(hass: HomeAssistant, conf: EntityConfig): string {
   if (conf.name) return conf.name;
-  const stateObj = hass.states[conf.entity];
-  return stateObj?.attributes.friendly_name ?? conf.entity;
+  return memberIds(conf)
+    .map((id) => hass.states[id]?.attributes.friendly_name ?? id)
+    .join(', ');
 }
 
 export const AUTO_KEYS = ['auto_devices', 'auto_sensors', 'auto_alerts'] as const;
@@ -342,8 +415,8 @@ export function trackedEntityIds(room: ResolvedRoom): string[] {
     room.temperature,
     room.humidity,
     ...room.sensors.map((s) => s.entity),
-    ...room.entities.map((e) => e.entity),
-    ...room.alerts.map((a) => a.entity),
+    ...room.entities.flatMap(memberIds),
+    ...room.alerts.flatMap(memberIds),
   ].filter((id): id is string => !!id);
   return [...new Set(ids)];
 }
@@ -377,7 +450,9 @@ export function resolveColor(color: string | undefined): string | undefined {
 export function withDefaultActions(conf: EntityConfig): EntityConfig {
   return {
     ...conf,
-    tap_action: conf.tap_action ?? { action: isToggleable(conf.entity) ? 'toggle' : 'more-info' },
+    tap_action: conf.tap_action ?? {
+      action: memberIds(conf).every(isToggleable) ? 'toggle' : 'more-info',
+    },
     hold_action: conf.hold_action ?? { action: 'more-info' },
   };
 }
@@ -391,10 +466,12 @@ export function mergeEntityList(
   ids: string[] | undefined,
 ): EntityConfigLike[] | undefined {
   if (!ids || ids.length === 0) return undefined;
+  // A group is keyed by its first member, which stands for it in the picker.
   const byId = new Map((existing ?? []).map((e) => [normalizeEntity(e).entity, e]));
   return ids.map((id) => byId.get(id) ?? id);
 }
 
+/** Entity ids for the editor's picker: a group shows as its first member. */
 export function entityIdList(list: EntityConfigLike[] | undefined): string[] | undefined {
   return list?.map((e) => normalizeEntity(e).entity);
 }
