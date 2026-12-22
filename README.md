@@ -10,7 +10,7 @@ name, temperature and humidity, a large room icon on a colored circle, the
 doors, windows and motion that are active right now, and round buttons for the
 room's devices.
 
-![Room Card Pro tiles for eight rooms on a dark dashboard](https://raw.githubusercontent.com/eburud/room-card-pro/main/images/screenshot.png)
+![Room Card Pro tiles for a bathroom, a living room and a kitchen on a dark dashboard](https://raw.githubusercontent.com/eburud/room-card-pro/main/images/screenshot.png)
 
 ## Features
 
@@ -78,7 +78,7 @@ A fully configured card:
 ```yaml
 type: custom:room-card-pro
 area: living_room
-name: Lounge
+name: Living room
 icon: mdi:sofa
 color: amber
 temperature_sensor: sensor.living_room_temperature
