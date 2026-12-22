@@ -10,6 +10,7 @@ export const cardStyles = css`
     --rcp-accent: var(--amber-color, #ffc107);
     --rcp-alert: var(--error-color, #db4437);
     --rcp-button-size: 40px;
+    --rcp-button-gap: 6px;
     --rcp-bubble-opacity: 30%;
     display: block;
     height: 100%;
@@ -17,7 +18,7 @@ export const cardStyles = css`
 
   ha-card {
     height: 100%;
-    min-height: 160px;
+    min-height: var(--rcp-min-height, 184px);
     box-sizing: border-box;
     overflow: hidden;
     position: relative;
@@ -33,6 +34,8 @@ export const cardStyles = css`
     gap: 8px;
     padding: 10px;
     outline: none;
+    /* Lets the button column size itself from the card height (cqh). */
+    container-type: size;
   }
 
   .container.interactive {
@@ -68,6 +71,10 @@ export const cardStyles = css`
     font-weight: var(--ha-font-weight-medium, 500);
     line-height: 1.4;
     color: var(--secondary-text-color);
+  }
+
+  /* Up to two lines, two sensors each. */
+  .sensor-line {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -96,7 +103,7 @@ export const cardStyles = css`
     left: 0;
     height: 83%;
     aspect-ratio: 1;
-    transform: translateX(-24%);
+    transform: translateX(-20%);
     border-radius: 50%;
     background: color-mix(in srgb, var(--rcp-accent) var(--rcp-bubble-opacity), transparent);
     color: color-mix(in srgb, var(--rcp-accent) 82%, var(--primary-text-color, #fff));
@@ -109,25 +116,20 @@ export const cardStyles = css`
     --rcp-bubble-opacity: 38%;
   }
 
+  /* Centered in the circle, so the alert ring runs evenly around it. */
   .room-icon {
     position: absolute;
-    left: 55%;
-    top: 44%;
+    left: 50%;
+    top: 50%;
     transform: translate(-50%, -50%);
     --mdc-icon-size: 32cqh;
     display: flex;
   }
 
+  /* Alert badges sit on a ring that shares the circle's center. */
   .status {
     position: absolute;
-    top: 7%;
-    left: 30%;
-    width: 62%;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 2px 4px;
-    pointer-events: auto;
+    inset: 0;
   }
 
   /* Buttons */
@@ -143,35 +145,50 @@ export const cardStyles = css`
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Sized so six fit on the ring: badges are 15% of the circle, 17% apart. */
   .alert {
+    position: absolute;
+    transform: translate(-50%, -50%);
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 16cqh;
-    height: 16cqh;
-    min-width: 18px;
-    min-height: 18px;
+    width: max(20px, 15cqh);
+    height: max(20px, 15cqh);
     border-radius: 50%;
-    color: color-mix(in srgb, var(--rcp-accent) 75%, var(--primary-text-color));
-    --mdc-icon-size: max(14px, 13cqh);
+    pointer-events: auto;
+    color: color-mix(in srgb, var(--rcp-accent) 82%, var(--primary-text-color, #fff));
+    background: color-mix(
+      in srgb,
+      var(--rcp-accent) 22%,
+      var(--ha-card-background, var(--card-background-color, #1c1c1c))
+    );
+    --mdc-icon-size: max(12px, 10cqh);
   }
 
   .alert.danger {
     color: var(--rcp-alert);
+    background: color-mix(
+      in srgb,
+      var(--rcp-alert) 25%,
+      var(--ha-card-background, var(--card-background-color, #1c1c1c))
+    );
   }
 
+  /* Room for four buttons: each gets a quarter of the height, capped. */
   .buttons {
     grid-column: 2;
     grid-row: 1;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--rcp-button-gap);
     z-index: 1;
   }
 
   .button {
-    width: var(--rcp-button-size);
-    height: var(--rcp-button-size);
+    /* 100cqh is the content height, already without the card padding. */
+    --rcp-button-fit: calc((100cqh - 3 * var(--rcp-button-gap)) / 4);
+    width: clamp(28px, var(--rcp-button-fit), var(--rcp-button-size));
+    height: clamp(28px, var(--rcp-button-fit), var(--rcp-button-size));
     flex: none;
     border-radius: 50%;
     display: flex;

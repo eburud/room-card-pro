@@ -6,6 +6,8 @@ import { GestureHandler, hasAction, runAction, type ActionTarget } from './actio
 import { CARD_TAG, CARD_VERSION, DANGER_DEVICE_CLASSES, EDITOR_TAG } from './const';
 import './editor';
 import {
+  alertRingPositions,
+  chunk,
   computeDomain,
   deviceClass,
   entityName,
@@ -17,6 +19,7 @@ import {
   resolveRoom,
   trackedEntityIds,
   validateConfig,
+  visibleSensorIds,
   withDefaultActions,
 } from './helpers';
 import { localize } from './localize/localize';
@@ -75,7 +78,7 @@ export class RoomCardPro extends LitElement {
     min_columns: number;
     min_rows: number;
   } {
-    return { columns: 6, rows: 3, min_columns: 4, min_rows: 2 };
+    return { columns: 6, rows: 3, min_columns: 4, min_rows: 3 };
   }
 
   public override disconnectedCallback(): void {
@@ -155,7 +158,7 @@ export class RoomCardPro extends LitElement {
         >
           <div class="bubble">
             <ha-icon class="room-icon" .icon=${room.icon}></ha-icon>
-            <div class="status">${room.alerts.map((a) => this._renderAlert(a))}</div>
+            <div class="status">${this._renderAlerts(room)}</div>
           </div>
           <div class="title">
             <div class="name">${room.name}</div>
@@ -174,28 +177,37 @@ export class RoomCardPro extends LitElement {
     `;
   }
 
-  /** Climate and extra sensors as one line: "21.5 °C | 45 % | 612 ppm". */
+  /** Up to four sensors, two per line: "21.5 °C | 45 %" / "612 ppm | 230 lx". */
   private _renderSensors(room: ResolvedRoom): TemplateResult[] {
     const hass = this.hass!;
-    const ids = [room.temperature, room.humidity, ...room.sensors.map((s) => s.entity)].filter(
-      (id): id is string => !!id && !!hass.states[id],
+    return chunk(visibleSensorIds(hass, room), 2).map(
+      (line) =>
+        html`<div class="sensor-line">
+          ${line.map((id, i) => {
+            const stateObj = hass.states[id];
+            const unavailable = isUnavailable(stateObj);
+            const name = entityName(hass, { entity: id });
+            return html`${i ? html`<span class="sep">|</span>` : nothing}<span
+                class=${classMap({ sensor: true, unavailable })}
+                title=${unavailable ? `${name}: ${localize(hass, 'card.unavailable')}` : name}
+                >${unavailable ? '—' : formatState(hass, stateObj)}</span
+              >`;
+          })}
+        </div>`,
     );
-    return ids.map((id, i) => {
-      const stateObj = hass.states[id];
-      const unavailable = isUnavailable(stateObj);
-      const name = entityName(hass, { entity: id });
-      return html`${i ? html`<span class="sep">|</span>` : nothing}<span
-          class=${classMap({ sensor: true, unavailable })}
-          title=${unavailable ? `${name}: ${localize(hass, 'card.unavailable')}` : name}
-          >${unavailable ? '—' : formatState(hass, stateObj)}</span
-        >`;
-    });
   }
 
-  private _renderAlert(conf: EntityConfig): TemplateResult | typeof nothing {
+  /** Active alerts as badges on a ring around the room icon, at most six. */
+  private _renderAlerts(room: ResolvedRoom): TemplateResult[] {
+    const hass = this.hass!;
+    const active = room.alerts.filter((a) => hass.states[a.entity]?.state === 'on');
+    const positions = alertRingPositions(active.length);
+    return positions.map((pos, i) => this._renderAlert(active[i], pos));
+  }
+
+  private _renderAlert(conf: EntityConfig, pos: { x: number; y: number }): TemplateResult {
     const hass = this.hass!;
     const stateObj = hass.states[conf.entity];
-    if (!stateObj || stateObj.state !== 'on') return nothing;
     const target: ActionTarget = {
       ...conf,
       tap_action: conf.tap_action ?? { action: 'more-info' },
@@ -205,6 +217,7 @@ export class RoomCardPro extends LitElement {
     const danger = DANGER_DEVICE_CLASSES.includes(deviceClass(stateObj) ?? '');
     return html`<button
       class=${classMap({ alert: true, danger })}
+      style=${styleMap({ left: `${pos.x}%`, top: `${pos.y}%` })}
       title=${label}
       aria-label=${label}
       @pointerdown=${stop}

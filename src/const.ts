@@ -100,5 +100,17 @@ export const NAMED_COLORS = [
   'white',
 ];
 
+/** Layout limits: sensors in the two-line block, device buttons, alert badges. */
+export const MAX_SENSORS = 4;
+export const MAX_ENTITIES = 4;
+export const MAX_ALERTS = 6;
+
+/**
+ * Alert badge ring, in percent of the circle and degrees (0 = right, 90 = up).
+ * The card clips the circle's left and bottom, so six badges
+ * are spread 26 degrees apart around 48 degrees, from 113 (upper left) to -17 (right).
+ */
+export const ALERT_RING = { radius: 38, center: 48, step: 26 };
+
 export const HOLD_DELAY_MS = 500;
 export const DOUBLE_TAP_WINDOW_MS = 250;

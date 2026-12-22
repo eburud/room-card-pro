@@ -17,13 +17,15 @@ room's devices.
 - **Set an area and you're done.** Point the card at an area. It finds the
   area's lights, switches, fans, covers, media players and climate devices,
   plus its temperature and humidity sensors and its alert sensors.
-- **One-tap control.** Each device is a round button on the right. Tap it to
-  toggle the device, hold it to open its details. A device that is on lights
+- **One-tap control.** Up to four devices are round buttons in a column on the
+  right. Tap one to toggle the device, hold it to open its details. A device that is on lights
   up in its Home Assistant state color. Tap, hold and double-tap actions can
   be changed for every device and for the card itself.
 - **Status at a glance.** Open doors and windows, motion and presence appear
-  as small icons on the room's circle while they are on. Leaks, smoke, gas and
-  problems appear in red.
+  as badges on a ring around the room icon while they are on, up to six at a
+  time. Leaks, smoke, gas and problems appear in red.
+- **Up to four sensors.** Temperature, humidity and up to two more readings,
+  such as CO₂ or light level, on two lines under the room name.
 - **A color per room.** The room name, circle and icons use the room's color.
   The circle gets stronger while anything in the room is on.
 - **Visual editor.** Set everything in the dashboard editor. YAML is optional.
@@ -103,23 +105,23 @@ tap_action:
 
 ### Options
 
-| Option               | Type             | Default                   | Description                                                                                                           |
-| -------------------- | ---------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `type`               | string           | **required**              | `custom:room-card-pro`                                                                                                |
-| `area`               | string           |                           | Area ID. Supplies the name, icon, devices, sensors and alerts unless you set them.                                    |
-| `name`               | string           | Area name                 | Card title.                                                                                                           |
-| `icon`               | string           | Area icon or `mdi:home`   | Room icon.                                                                                                            |
-| `color`              | string           | `amber`                   | Room color for the name, circle and icons: a Home Assistant color name (`blue`, `deep-purple`, ...) or any CSS color. |
-| `temperature_sensor` | string           | First temperature sensor  | Temperature sensor entity.                                                                                            |
-| `humidity_sensor`    | string           | First humidity sensor     | Humidity sensor entity.                                                                                               |
-| `sensors`            | list             |                           | Extra sensors added to the line under the name, for example CO₂ or light level.                                       |
-| `entities`           | list             | Devices in the area       | Device buttons. Each item is an entity ID or an [entity object](#entity-object). Three fit on a standard-height card. |
-| `alerts`             | list             | Alert sensors in the area | Binary sensors shown as icons on the circle while they are `on`.                                                      |
-| `auto_entities`      | boolean          | `true`                    | Fill in `entities`, `alerts` and the climate sensors from the area when they are not set.                             |
-| `highlight_active`   | boolean          | `true`                    | Make the circle stronger while any device is on.                                                                      |
-| `tap_action`         | [action][action] | `none`                    | Action when the card is tapped (outside the buttons).                                                                 |
-| `hold_action`        | [action][action] | `none`                    | Action when the card is held.                                                                                         |
-| `double_tap_action`  | [action][action] | `none`                    | Action when the card is double-tapped.                                                                                |
+| Option               | Type             | Default                   | Description                                                                                                                                                       |
+| -------------------- | ---------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`               | string           | **required**              | `custom:room-card-pro`                                                                                                                                            |
+| `area`               | string           |                           | Area ID. Supplies the name, icon, devices, sensors and alerts unless you set them.                                                                                |
+| `name`               | string           | Area name                 | Card title.                                                                                                                                                       |
+| `icon`               | string           | Area icon or `mdi:home`   | Room icon.                                                                                                                                                        |
+| `color`              | string           | `amber`                   | Room color for the name, circle and icons: a Home Assistant color name (`blue`, `deep-purple`, ...) or any CSS color.                                             |
+| `temperature_sensor` | string           | First temperature sensor  | Temperature sensor entity.                                                                                                                                        |
+| `humidity_sensor`    | string           | First humidity sensor     | Humidity sensor entity.                                                                                                                                           |
+| `sensors`            | list             |                           | Extra sensors under the name, for example CO₂ or light level. Two per line, and at most four sensors in all, counting `temperature_sensor` and `humidity_sensor`. |
+| `entities`           | list             | Devices in the area       | Device buttons, at most four. Each item is an entity ID or an [entity object](#entity-object). From an area, the first four are used.                             |
+| `alerts`             | list             | Alert sensors in the area | Binary sensors shown as badges around the room icon while they are `on`. The list can be longer, but at most six show at once, in list order.                     |
+| `auto_entities`      | boolean          | `true`                    | Fill in `entities`, `alerts` and the climate sensors from the area when they are not set.                                                                         |
+| `highlight_active`   | boolean          | `true`                    | Make the circle stronger while any device is on.                                                                                                                  |
+| `tap_action`         | [action][action] | `none`                    | Action when the card is tapped (outside the buttons).                                                                                                             |
+| `hold_action`        | [action][action] | `none`                    | Action when the card is held.                                                                                                                                     |
+| `double_tap_action`  | [action][action] | `none`                    | Action when the card is double-tapped.                                                                                                                            |
 
 The `area` option needs the area ID, not its name. You can find it in the area's URL under **Settings** > **Areas, labels & zones**.
 
@@ -148,20 +150,23 @@ What the area adds automatically:
 The card follows your Home Assistant theme. You can also set these CSS
 variables in a theme or with card-mod:
 
-| Variable               | Default         | Controls                                     |
-| ---------------------- | --------------- | -------------------------------------------- |
-| `--rcp-accent`         | `--amber-color` | Room color (set it with `color` instead)     |
-| `--rcp-alert`          | `--error-color` | Color of leak, smoke and gas icons           |
-| `--rcp-button-size`    | `40px`          | Device button size                           |
-| `--rcp-bubble-opacity` | `30%`           | Circle strength (`38%` while a device is on) |
-| `--rcp-name-size`      | `13px`          | Room name size                               |
-| `--rcp-secondary-size` | `10.5px`        | Sensor line size                             |
+| Variable               | Default         | Controls                                                                    |
+| ---------------------- | --------------- | --------------------------------------------------------------------------- |
+| `--rcp-accent`         | `--amber-color` | Room color (set it with `color` instead)                                    |
+| `--rcp-alert`          | `--error-color` | Color of leak, smoke and gas icons                                          |
+| `--rcp-button-size`    | `40px`          | Largest device button size; buttons shrink to fit four in the card's height |
+| `--rcp-button-gap`     | `6px`           | Space between device buttons                                                |
+| `--rcp-min-height`     | `184px`         | Card height in masonry dashboards                                           |
+| `--rcp-bubble-opacity` | `30%`           | Circle strength (`38%` while a device is on)                                |
+| `--rcp-name-size`      | `13px`          | Room name size                                                              |
+| `--rcp-secondary-size` | `10.5px`        | Sensor line size                                                            |
 
 A device that is on uses Home Assistant's state color for its domain, such as
 `--state-light-active-color`, and falls back to the room color.
 
 The card is designed for sections dashboards, where it takes half the width and
-three rows by default. You can resize it in the dashboard editor.
+three rows by default. It needs at least three rows to fit four buttons. You
+can make it larger in the dashboard editor.
 
 ## Removal
 

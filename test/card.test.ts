@@ -103,6 +103,37 @@ describe('room-card-pro', () => {
     expect($(card, '.sensor')?.textContent).toBe('612 ppm');
   });
 
+  it('shows up to four sensors on two lines', async () => {
+    const hass = makeHass();
+    hass.states['sensor.lux'] = { ...hass.states['sensor.co2'], entity_id: 'sensor.lux' };
+    const card = await mount(
+      {
+        name: 'Den',
+        temperature_sensor: 'sensor.temp',
+        humidity_sensor: 'sensor.hum',
+        sensors: ['sensor.co2', 'sensor.lux'],
+      },
+      hass,
+    );
+    const lines = $$(card, '.sensor-line');
+    expect(lines).toHaveLength(2);
+    expect(lines.map((l) => l.querySelectorAll('.sensor').length)).toEqual([2, 2]);
+    expect(lines.map((l) => l.querySelectorAll('.sep').length)).toEqual([1, 1]);
+  });
+
+  it('places active alerts on the ring, at most six', async () => {
+    const hass = makeHass();
+    const ids = Array.from({ length: 8 }, (_, i) => `binary_sensor.door_${i}`);
+    ids.forEach(
+      (id) => (hass.states[id] = { ...hass.states['binary_sensor.window'], entity_id: id }),
+    );
+    const card = await mount({ name: 'Den', alerts: [...ids, 'binary_sensor.motion'] }, hass);
+    const badges = $$(card, '.status .alert');
+    expect(badges).toHaveLength(6);
+    expect(badges[0].style.left).toMatch(/%$/);
+    expect(new Set(badges.map((b) => b.style.left)).size).toBe(6);
+  });
+
   it('shows danger alerts in the alert color', async () => {
     const hass = makeHass();
     hass.states['binary_sensor.leak'] = {
@@ -238,7 +269,7 @@ describe('room-card-pro', () => {
   it('exposes card metadata', () => {
     const card = document.createElement('room-card-pro');
     expect(card.getCardSize()).toBe(3);
-    expect(card.getGridOptions()).toEqual({ columns: 6, rows: 3, min_columns: 4, min_rows: 2 });
+    expect(card.getGridOptions()).toEqual({ columns: 6, rows: 3, min_columns: 4, min_rows: 3 });
     expect(RoomCardPro.getStubConfig(makeHass())).toEqual({ area: 'living_room' });
     expect(RoomCardPro.getStubConfig()).toEqual({ name: 'Living room' });
     expect(RoomCardPro.getConfigElement().tagName.toLowerCase()).toBe('room-card-pro-editor');

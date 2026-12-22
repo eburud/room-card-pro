@@ -4,6 +4,21 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] - 2026-12-22
+
+### Changed
+
+- Sensors show on up to two lines, two per line, and a card has at most four
+  sensors in all (temperature, humidity and `sensors` together). More is a
+  configuration error.
+- The device button column is sized for four buttons, which shrink to fit
+  the card's height. A card has at most four devices; from an area, the first
+  four are used.
+- Alert badges sit on a ring around the room icon, with room for six. The
+  room icon is centered in the circle.
+- Cards are 184 px tall in masonry dashboards and need at least three rows in
+  sections dashboards.
+
 ## [1.0.1] - 2026-12-22
 
 ### Changed

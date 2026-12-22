@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  alertRingPositions,
   areaEntityIds,
+  chunk,
   computeDomain,
   entityIdList,
   entityName,
@@ -15,6 +17,7 @@ import {
   resolveRoom,
   trackedEntityIds,
   validateConfig,
+  visibleSensorIds,
   withDefaultActions,
 } from '../src/helpers';
 import { entity, makeHass, withState } from './fixtures';
@@ -223,5 +226,100 @@ describe('editor list merging', () => {
   it('flattens to ids', () => {
     expect(entityIdList([{ entity: 'light.a' }, 'light.b'])).toEqual(['light.a', 'light.b']);
     expect(entityIdList(undefined)).toBeUndefined();
+  });
+});
+
+describe('layout limits', () => {
+  it('rejects more than four devices or four sensors', () => {
+    expect(() =>
+      validateConfig({
+        type: 'x',
+        entities: ['light.a', 'light.b', 'light.c', 'light.d', 'light.e'],
+      }),
+    ).toThrow("'entities' can have at most 4 devices");
+    expect(() =>
+      validateConfig({
+        type: 'x',
+        name: 'A',
+        temperature_sensor: 'sensor.t',
+        humidity_sensor: 'sensor.h',
+        sensors: ['sensor.a', 'sensor.b', 'sensor.c'],
+      }),
+    ).toThrow('At most 4 sensors');
+    expect(() =>
+      validateConfig({
+        type: 'x',
+        name: 'A',
+        temperature_sensor: 'sensor.t',
+        sensors: ['sensor.a', 'sensor.b', 'sensor.c'],
+      }),
+    ).not.toThrow();
+  });
+
+  it('adds at most four devices from an area', () => {
+    const hass = makeHass();
+    for (const n of ['a', 'b', 'c']) {
+      hass.states[`light.extra_${n}`] = entity(`light.extra_${n}`, 'off');
+      hass.entities![`light.extra_${n}`] = {
+        entity_id: `light.extra_${n}`,
+        area_id: 'living_room',
+      };
+    }
+    expect(resolveRoom(hass, { type: 'x', area: 'living_room' }).entities).toHaveLength(4);
+  });
+
+  it('shows at most four existing sensors, temperature and humidity first', () => {
+    const hass = makeHass();
+    const room = resolveRoom(hass, {
+      type: 'x',
+      area: 'living_room',
+      sensors: ['sensor.gone', 'sensor.co2', 'sensor.battery', 'light.lamp'],
+    });
+    expect(visibleSensorIds(hass, room)).toEqual([
+      'sensor.temp',
+      'sensor.hum',
+      'sensor.co2',
+      'sensor.battery',
+    ]);
+  });
+
+  it('splits into lines', () => {
+    expect(chunk([1, 2, 3], 2)).toEqual([[1, 2], [3]]);
+    expect(chunk([], 2)).toEqual([]);
+  });
+});
+
+describe('alertRingPositions', () => {
+  const dist = (p: { x: number; y: number }) => Math.hypot(p.x - 50, p.y - 50);
+
+  it('places badges on a ring around the circle center', () => {
+    expect(alertRingPositions(0)).toEqual([]);
+    const six = alertRingPositions(6);
+    expect(six).toHaveLength(6);
+    six.forEach((p) => expect(dist(p)).toBeCloseTo(38, 0));
+  });
+
+  it('caps at six and keeps every badge in the visible part of the circle', () => {
+    const all = alertRingPositions(9);
+    expect(all).toHaveLength(6);
+    // The card clips the circle's left 20% and everything below 73%.
+    all.forEach((p) => {
+      expect(p.x - 7.5).toBeGreaterThan(20);
+      expect(p.y + 7.5).toBeLessThan(73);
+    });
+  });
+
+  it('spaces six badges so they do not overlap', () => {
+    const six = alertRingPositions(6);
+    for (let i = 1; i < six.length; i++) {
+      const gap = Math.hypot(six[i].x - six[i - 1].x, six[i].y - six[i - 1].y);
+      expect(gap).toBeGreaterThan(15);
+    }
+  });
+
+  it('centers a single badge on the arc', () => {
+    const [one] = alertRingPositions(1);
+    const angle = (Math.atan2(50 - one.y, one.x - 50) * 180) / Math.PI;
+    expect(angle).toBeCloseTo(48, 0);
   });
 });
