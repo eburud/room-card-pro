@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Locks as alerts. A lock alert is on while it is not locked (unlocked, open,
+  jammed, unlocking or opening). A jammed lock is an error by default, and
+  `severity: none` uses the theme's color for the lock's state. The editor's
+  alert list now offers locks too.
+- Lock buttons use the theme's color for the lock's state.
+
 ## [1.0.12] - 2026-12-22
 
 ### Added

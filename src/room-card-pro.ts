@@ -13,7 +13,9 @@ import {
   formatState,
   hasRelevantChange,
   isActive,
+  isAlertOn,
   isUnavailable,
+  lockColor,
   resolveColor,
   stateColor,
   visibleAlerts,
@@ -232,7 +234,7 @@ export class RoomCardPro extends LitElement {
     };
     const g = this._gesture(`alert:${conf.entity}`, target);
     const name = entityName(hass, conf);
-    const active = stateObj?.state === 'on';
+    const active = isAlertOn(stateObj);
     const unavailable = isUnavailable(stateObj);
     const label = active
       ? `${localize(hass, 'card.alert')}: ${name}`
@@ -288,7 +290,10 @@ export class RoomCardPro extends LitElement {
       class=${classMap({ button: true, on: active, unavailable })}
       style=${styleMap({
         '--rcp-button-on':
-          resolveColor(conf.color) ?? `var(--state-${domain}-active-color, var(--rcp-accent))`,
+          resolveColor(conf.color) ??
+          (domain === 'lock'
+            ? lockColor(stateObj.state)
+            : `var(--state-${domain}-active-color, var(--rcp-accent))`),
       })}
       title="${name}: ${stateText}"
       aria-label="${name}: ${stateText}"

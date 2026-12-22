@@ -78,6 +78,9 @@ export const OFF_STATES = [
 
 export const UNAVAILABLE_STATES = ['unavailable', 'unknown'];
 
+/** Lock states that put a lock alert on: anything but locked or locking. */
+export const LOCK_ALERT_STATES = ['unlocked', 'unlocking', 'open', 'opening', 'jammed'];
+
 /** Named colors from Home Assistant's ui_color selector. */
 export const NAMED_COLORS = [
   'primary',

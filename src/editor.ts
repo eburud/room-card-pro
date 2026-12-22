@@ -185,7 +185,11 @@ export function buildSchema(hass?: HomeAssistant, config?: RoomCardConfig): Sche
         {
           name: 'alerts',
           selector: {
-            entity: { multiple: true, reorder: true, filter: { domain: 'binary_sensor' } },
+            entity: {
+              multiple: true,
+              reorder: true,
+              filter: { domain: ['binary_sensor', 'lock'] },
+            },
           },
         },
         ...alerts,

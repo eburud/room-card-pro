@@ -7,6 +7,7 @@ import {
   MAX_ENTITIES,
   MAX_SENSORS,
   NAMED_COLORS,
+  LOCK_ALERT_STATES,
   OFF_STATES,
   SEVERITIES,
   SHOW_OPTIONS,
@@ -150,7 +151,20 @@ export function alertSeverity(
   stateObj: HassEntity | undefined,
 ): AlertSeverity | undefined {
   if (conf.severity) return conf.severity;
+  if (stateObj?.state === 'jammed') return 'error';
   return DANGER_DEVICE_CLASSES.includes(deviceClass(stateObj) ?? '') ? 'error' : undefined;
+}
+
+/**
+ * Whether an alert is on: a binary sensor while 'on', a lock while it is not
+ * locked (unlocked, open, jammed, or on its way there).
+ */
+export function isAlertOn(stateObj: HassEntity | undefined): boolean {
+  if (!stateObj) return false;
+  if (computeDomain(stateObj.entity_id) === 'lock') {
+    return LOCK_ALERT_STATES.includes(stateObj.state);
+  }
+  return stateObj.state === 'on';
 }
 
 /**
@@ -171,9 +185,9 @@ function visibleItems(
   return [...shownNow, ...always].slice(0, max);
 }
 
-/** The alerts on the ring, at most MAX_ALERTS. An alert is on while its state is 'on'. */
+/** The alerts on the ring, at most MAX_ALERTS. See isAlertOn for when an alert is on. */
 export function visibleAlerts(hass: HomeAssistant, alerts: EntityConfig[]): EntityConfig[] {
-  return visibleItems(alerts, (a) => hass.states[a.entity]?.state === 'on', MAX_ALERTS);
+  return visibleItems(alerts, (a) => isAlertOn(hass.states[a.entity]), MAX_ALERTS);
 }
 
 /** The device buttons, top to bottom, at most MAX_ENTITIES. A device is on while active. */
@@ -181,11 +195,22 @@ export function visibleButtons(hass: HomeAssistant, entities: EntityConfig[]): E
   return visibleItems(entities, (e) => isActive(hass.states[e.entity]), MAX_ENTITIES);
 }
 
-/** Home Assistant's own "on" color for a binary sensor, by device class. */
+/**
+ * Home Assistant's own color for an alert that is on: a lock's color for its
+ * state, or a binary sensor's "on" color for its device class.
+ */
 export function stateColor(stateObj: HassEntity | undefined): string {
+  if (stateObj && computeDomain(stateObj.entity_id) === 'lock') {
+    return lockColor(stateObj.state);
+  }
   const active = 'var(--state-binary_sensor-active-color, var(--rcp-accent))';
   const cls = deviceClass(stateObj);
   return cls ? `var(--state-binary_sensor-${cls}-on-color, ${active})` : active;
+}
+
+/** Home Assistant's color for a lock state, such as unlocked or jammed. */
+export function lockColor(state: string): string {
+  return `var(--state-lock-${state}-color, var(--rcp-accent))`;
 }
 
 /** Entity ids assigned to an area directly or through their device. */

@@ -37,6 +37,8 @@ export function makeHass(overrides: Partial<HomeAssistant> = {}): HomeAssistant 
     entity('binary_sensor.motion', 'off', { friendly_name: 'Motion', device_class: 'motion' }),
     entity('binary_sensor.update', 'on', { friendly_name: 'Update' }),
     entity('light.kitchen', 'on', { friendly_name: 'Kitchen' }),
+    entity('lock.front', 'locked', { friendly_name: 'Front door' }),
+    entity('lock.back', 'unlocked', { friendly_name: 'Back door' }),
     entity('sensor.battery', '80', { device_class: 'battery' }),
   ]) {
     states[e.entity_id] = e;

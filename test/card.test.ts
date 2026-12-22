@@ -250,6 +250,29 @@ describe('room-card-pro', () => {
     expect(alerts()).toEqual(['Alert: Update']);
   });
 
+  it('shows locks as alerts and buttons', async () => {
+    const card = await mount({
+      name: 'Hall',
+      entities: ['lock.back', 'lock.front'],
+      alerts: ['lock.front', { entity: 'lock.back', severity: 'none' }],
+    });
+    const alerts = $$(card, '.alert');
+    // The locked front door is off; the unlocked back door is on, in the lock color.
+    expect(alerts.map((a) => a.classList.contains('active'))).toEqual([false, true]);
+    expect(at(alerts, 1).getAttribute('aria-label')).toBe('Alert: Back door');
+    expect(at(alerts, 1).getAttribute('style')).toContain('var(--state-lock-unlocked-color');
+    const buttons = $$(card, '.button');
+    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    expect(at(buttons, 0).getAttribute('style')).toContain(
+      '--rcp-button-on:var(--state-lock-unlocked-color, var(--rcp-accent))',
+    );
+
+    // A jammed lock is a pulsing error by default.
+    card.hass = withState(card.hass!, 'lock.front', 'jammed');
+    await card.updateComplete;
+    expect(at($$(card, '.alert'), 0).classList.contains('error')).toBe(true);
+  });
+
   it('uses a button color when one is set', async () => {
     const card = await mount({
       name: 'Den',

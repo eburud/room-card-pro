@@ -12,6 +12,8 @@ import {
   formatState,
   hasRelevantChange,
   isActive,
+  isAlertOn,
+  alertSeverity,
   isToggleable,
   isUnavailable,
   mergeEntityList,
@@ -408,6 +410,47 @@ describe('layout limits', () => {
       ['light.lamp', 'inactive'],
       ['light.ceiling', undefined],
     ]);
+  });
+
+  it.each([
+    ['lock.x', 'locked', false],
+    ['lock.x', 'locking', false],
+    ['lock.x', 'unlocked', true],
+    ['lock.x', 'unlocking', true],
+    ['lock.x', 'open', true],
+    ['lock.x', 'opening', true],
+    ['lock.x', 'jammed', true],
+    ['lock.x', 'unavailable', false],
+    ['binary_sensor.x', 'on', true],
+    ['binary_sensor.x', 'off', false],
+  ])('treats %s in state %s as on: %s', (id, state, on) => {
+    expect(isAlertOn(entity(id, state))).toBe(on);
+  });
+
+  it('is not on for a missing alert entity', () => {
+    expect(isAlertOn(undefined)).toBe(false);
+  });
+
+  it('makes a jammed lock an error unless a severity is set', () => {
+    const jammed = entity('lock.x', 'jammed');
+    expect(alertSeverity({ entity: 'lock.x' }, jammed)).toBe('error');
+    expect(alertSeverity({ entity: 'lock.x', severity: 'info' }, jammed)).toBe('info');
+    expect(alertSeverity({ entity: 'lock.x' }, entity('lock.x', 'unlocked'))).toBeUndefined();
+  });
+
+  it("uses the theme's lock color for the lock's state", () => {
+    expect(stateColor(entity('lock.x', 'jammed'))).toBe(
+      'var(--state-lock-jammed-color, var(--rcp-accent))',
+    );
+  });
+
+  it('shows a lock alert with show: active only while it is not locked', () => {
+    const hass = makeHass();
+    const alerts = [
+      { entity: 'lock.front', show: 'active' as const },
+      { entity: 'lock.back', show: 'active' as const },
+    ];
+    expect(visibleAlerts(hass, alerts).map((a) => a.entity)).toEqual(['lock.back']);
   });
 
   it('uses the generic active color for a none alert without a device class', () => {
