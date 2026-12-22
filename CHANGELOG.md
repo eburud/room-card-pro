@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.16] - 2026-12-22
+
 ### Added
 
 - `group` shows several entities as one alert or button, on while any member
