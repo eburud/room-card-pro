@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.11] - 2026-12-22
+
 ### Changed
 
 - Lists with more than four devices, six alerts or six sensors are no longer
