@@ -212,7 +212,7 @@ export class RoomCardPro extends LitElement {
 
   /**
    * Alerts as badges on a ring around the room icon, from the left: those
-   * shown always first, then those shown only while on. Active ones are
+   * shown only while on first, then those shown always. Active ones are
    * highlighted, the rest dimmed.
    */
   private _renderAlerts(hass: HomeAssistant, room: ResolvedRoom): TemplateResult[] {

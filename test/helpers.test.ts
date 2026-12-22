@@ -67,9 +67,9 @@ describe('validateConfig', () => {
         "Angi minst én av 'area', 'name' eller 'entities'",
       );
       document.documentElement.lang = 'sv-SE';
-      expect(() =>
-        validateConfig({ type: 'x', name: 'A', entities: Array(5).fill('light.a') }),
-      ).toThrow("'entities' kan ha högst 4 enheter");
+      expect(() => validateConfig({ type: 'x', name: 'A', entities: 'light.a' })).toThrow(
+        "'entities' måste vara en lista",
+      );
     } finally {
       document.documentElement.lang = '';
     }
@@ -296,38 +296,16 @@ describe('editor list merging', () => {
 });
 
 describe('layout limits', () => {
-  it('rejects more than four devices, six alerts or six sensors', () => {
-    expect(() =>
-      validateConfig({
-        type: 'x',
-        entities: ['light.a', 'light.b', 'light.c', 'light.d', 'light.e'],
-      }),
-    ).toThrow("'entities' can have at most 4 devices");
+  it('accepts more devices, alerts and sensors than the card shows', () => {
     expect(() =>
       validateConfig({
         type: 'x',
         name: 'A',
+        entities: ['light.a', 'light.b', 'light.c', 'light.d', 'light.e'],
         temperature_sensor: 'sensor.t',
         humidity_sensor: 'sensor.h',
         sensors: ['sensor.a', 'sensor.b', 'sensor.c', 'sensor.d', 'sensor.e'],
-      }),
-    ).toThrow('At most 6 sensors');
-    expect(() =>
-      validateConfig({
-        type: 'x',
-        name: 'A',
         alerts: Array.from({ length: 7 }, (_, i) => `binary_sensor.a${i}`),
-      }),
-    ).toThrow("'alerts' can have at most 6 sensors");
-    // Temperature and humidity listed in 'sensors' as well count once.
-    expect(() =>
-      validateConfig({
-        type: 'x',
-        name: 'A',
-        temperature_sensor: 'sensor.t',
-        humidity_sensor: 'sensor.h',
-        sensors: ['sensor.a', 'sensor.t', 'sensor.b', 'sensor.c', 'sensor.h', 'sensor.d'],
-        alerts: Array.from({ length: 6 }, (_, i) => `binary_sensor.a${i}`),
       }),
     ).not.toThrow();
   });
@@ -368,7 +346,7 @@ describe('layout limits', () => {
     ]);
   });
 
-  it('puts alerts shown always first, then those shown only while on', () => {
+  it('puts alerts shown only while on first, then those shown always', () => {
     const hass = makeHass();
     // window is on, motion is off.
     const alerts = [
@@ -378,15 +356,19 @@ describe('layout limits', () => {
       { entity: 'binary_sensor.motion', show: 'always' as const },
     ];
     expect(visibleAlerts(hass, alerts).map((a) => [a.entity, a.show])).toEqual([
+      ['binary_sensor.window', 'active'],
       ['binary_sensor.update', undefined],
       ['binary_sensor.motion', 'always'],
-      ['binary_sensor.window', 'active'],
     ]);
-    const many = Array.from({ length: 6 }, () => ({ entity: 'binary_sensor.motion' }));
-    expect(visibleAlerts(hass, [...many, at(alerts, 0)])).toHaveLength(6);
+    // With too many, the last alert shown always gives way to the one that is on.
+    const many = Array.from({ length: 6 }, (_, i) => ({ entity: `binary_sensor.always_${i}` }));
+    expect(visibleAlerts(hass, [...many, at(alerts, 0)]).map((a) => a.entity)).toEqual([
+      'binary_sensor.window',
+      ...many.slice(0, 5).map((a) => a.entity),
+    ]);
   });
 
-  it('puts buttons shown always first, then devices shown only while on', () => {
+  it('puts devices shown only while on first, then buttons shown always', () => {
     const hass = makeHass();
     // ceiling is on, lamp is off, tv is playing, fan is unavailable.
     const entities = [
@@ -396,8 +378,8 @@ describe('layout limits', () => {
       { entity: 'light.ceiling' },
     ];
     expect(visibleButtons(hass, entities).map((e) => e.entity)).toEqual([
-      'light.ceiling',
       'media_player.tv',
+      'light.ceiling',
     ]);
   });
 

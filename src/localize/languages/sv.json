@@ -26,8 +26,8 @@
     "section_interactions": "Interaktioner",
     "helper": {
       "sensors": "Dra för att ändra ordningen. Temperatur och fuktighet kommer först, om du inte också lägger till dem här: då får de den platsen.",
-      "entities": "Upp till fyra knappar, uppifrån och ned. Dra för att ändra ordningen. Knappar som alltid visas kommer först; de som bara visas när de är på fyller platserna under dem. Öppna en knapp nedan för att välja namn, ikon, färg, när den visas och åtgärder.",
-      "alerts": "Upp till sex ikoner runt rumsikonen, från vänster till höger. Dra för att ändra ordningen. Larm som alltid visas kommer först; de som bara visas när de är på fyller platserna efter dem. Öppna ett larm nedan för att välja allvarlighetsgrad, när det visas, namn, ikon och åtgärd."
+      "entities": "Upp till fyra knappar, uppifrån och ned. Dra för att ändra ordningen. Knappar som bara visas när de är på kommer först, ovanför dem som alltid visas; blir de för många döljs de sista som alltid visas. Öppna en knapp nedan för att välja namn, ikon, färg, när den visas och åtgärder.",
+      "alerts": "Upp till sex ikoner runt rumsikonen, från vänster till höger. Dra för att ändra ordningen. Larm som bara visas när de är på kommer först, före dem som alltid visas; blir de för många döljs de sista som alltid visas. Öppna ett larm nedan för att välja allvarlighetsgrad, när det visas, namn, ikon och åtgärd."
     },
     "button_title": "Knapp {n}: {name}",
     "button_name": "Namn",
@@ -61,9 +61,6 @@
     "not_a_list": "'{key}' måste vara en lista",
     "invalid_list_item": "'{key}[{i}]' är inte ett giltigt entitets-ID",
     "invalid_show": "'{key}[{i}].show' måste vara always eller active",
-    "invalid_severity": "'alerts[{i}].severity' måste vara error, warning, info eller none",
-    "too_many_devices": "'entities' kan ha högst {max} enheter",
-    "too_many_alerts": "'alerts' kan ha högst {max} sensorer",
-    "too_many_sensors": "Högst {max} sensorer: 'temperature_sensor', 'humidity_sensor' och 'sensors' tillsammans"
+    "invalid_severity": "'alerts[{i}].severity' måste vara error, warning, info eller none"
   }
 }

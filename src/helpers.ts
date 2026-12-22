@@ -91,20 +91,8 @@ export function validateConfig(config: unknown): RoomCardConfig {
       throw new ConfigError('invalid_severity', { i });
     }
   });
-  if ((c.entities?.length ?? 0) > MAX_ENTITIES) {
-    throw new ConfigError('too_many_devices', { max: MAX_ENTITIES });
-  }
-  if ((c.alerts?.length ?? 0) > MAX_ALERTS) {
-    throw new ConfigError('too_many_alerts', { max: MAX_ALERTS });
-  }
-  const sensorCount = orderedSensorIds(
-    c.temperature_sensor,
-    c.humidity_sensor,
-    entityIdList(c.sensors) ?? [],
-  ).length;
-  if (sensorCount > MAX_SENSORS) {
-    throw new ConfigError('too_many_sensors', { max: MAX_SENSORS });
-  }
+  // Longer lists are allowed: the card draws as many as fit (see visibleItems
+  // and visibleSensorIds).
   return c;
 }
 
@@ -166,9 +154,10 @@ export function alertSeverity(
 }
 
 /**
- * Items to show, in order: those shown always come first, in list order, so
- * they keep their place; then those shown only while on, in list order,
- * while `isOn` says they are on. At most `max`.
+ * Items to show, in order: those shown only while on come first, in list
+ * order, while `isOn` says they are on, so what just happened is seen first;
+ * then those shown always, in list order. At most `max`: when there are more,
+ * the last ones shown always are left out.
  */
 function visibleItems(
   items: EntityConfig[],
@@ -177,7 +166,7 @@ function visibleItems(
 ): EntityConfig[] {
   const always = items.filter((item) => item.show !== 'active');
   const whileOn = items.filter((item) => item.show === 'active' && isOn(item));
-  return [...always, ...whileOn].slice(0, max);
+  return [...whileOn, ...always].slice(0, max);
 }
 
 /** The alerts on the ring, at most MAX_ALERTS. An alert is on while its state is 'on'. */

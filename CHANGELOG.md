@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Lists with more than four devices, six alerts or six sensors are no longer
+  a configuration error. The card draws as many as fit and hides the rest.
+- Alerts and buttons with `show: active` that are on now come first, before
+  those shown always. When there are too many, the last ones shown always
+  are hidden.
+
 ## [1.0.10] - 2026-12-22
 
 ### Changed
