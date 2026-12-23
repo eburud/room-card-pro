@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.17] - 2026-12-23
+
 ### Added
 
 - `sensor_icons` shows an icon before each sensor's value, and a sensor's own
