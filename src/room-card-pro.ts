@@ -209,7 +209,8 @@ export class RoomCardPro extends LitElement {
    * Up to five sensors that flow like text: as many as fit on the first line,
    * the rest on the second ("21.5 °C | 45 % | 612 ppm" / "230 lx | 18 dB").
    * Each sensor carries its own separator; the one that starts a line is
-   * clipped by the styles.
+   * clipped by the styles. A sensor with an icon has a gap instead of the
+   * separator, since the icon already sets it apart.
    */
   private _renderSensors(hass: HomeAssistant, room: ResolvedRoom): TemplateResult {
     return html`<div class="sensors">
@@ -223,7 +224,11 @@ export class RoomCardPro extends LitElement {
           /* v8 ignore next -- a visible item always has ids */
           hass.states[item.ids[0] ?? ''];
         return html`<span
-          class=${classMap({ sensor: true, unavailable: value === undefined })}
+          class=${classMap({
+            sensor: true,
+            'with-icon': icon !== undefined,
+            unavailable: value === undefined,
+          })}
           title=${value === undefined ? `${name}: ${localize(hass, 'card.unavailable')}` : name}
           >${
             icon === undefined
@@ -235,7 +240,7 @@ export class RoomCardPro extends LitElement {
                     .hass=${hass}
                     .stateObj=${stateObj}
                   ></ha-state-icon>`
-          }${value ?? '—'}</span
+          }<span class="sensor-value">${value ?? '—'}</span></span
         >`;
       })}
     </div>`;

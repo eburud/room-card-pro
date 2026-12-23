@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- A sensor that shows an icon has a gap before it instead of the `|`
+  separator, and its icon and value are centered vertically on the line.
+
 ## [1.0.17] - 2026-12-23
 
 ### Added

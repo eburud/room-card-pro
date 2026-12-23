@@ -84,25 +84,40 @@ export const cardStyles = css`
     margin-left: calc(-1 * var(--rcp-sep-width));
   }
 
+  /* Separator, icon and value sit on one line, centered vertically. */
   .sensor {
+    display: flex;
+    align-items: center;
     max-width: 100%;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
+    height: 1.4em;
   }
 
   .sensor::before {
     content: '|';
-    display: inline-block;
+    flex: none;
     width: var(--rcp-sep-width);
     text-align: center;
     opacity: 0.6;
   }
 
+  /* The icon sets the sensor apart, so the separator becomes a gap. */
+  .sensor.with-icon::before {
+    content: '';
+  }
+
   .sensor-icon {
     --mdc-icon-size: 1.3em;
+    flex: none;
+    display: flex;
     margin-right: 2px;
-    vertical-align: -0.3em;
+  }
+
+  .sensor-value {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .sensor.unavailable {

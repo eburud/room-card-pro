@@ -137,6 +137,9 @@ describe('room-card-pro', () => {
       'mdi:molecule-co2',
     );
     expect(co2!.textContent.trim()).toBe('612 ppm');
+    // A sensor with an icon has a gap instead of the separator.
+    expect([temp, co2].map((s) => s!.classList.contains('with-icon'))).toEqual([false, true]);
+    expect(co2!.querySelector('.sensor-value')?.textContent).toBe('612 ppm');
 
     const all = await mount({ area: 'living_room', sensor_icons: true });
     expect($$(all, '.sensor ha-state-icon.sensor-icon')).toHaveLength(2);
