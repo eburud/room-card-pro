@@ -12,6 +12,7 @@ import {
   LOCK_ALERT_STATES,
   OFF_STATES,
   SEVERITIES,
+  SEVERITY_ACTIVE,
   SHOW_OPTIONS,
   TOGGLE_DOMAINS,
   UNAVAILABLE_STATES,
@@ -19,7 +20,7 @@ import {
 import { localize } from './localize/localize';
 import type {
   Aggregate,
-  AlertSeverity,
+  AlertActive,
   ClimateSensor,
   EntityConfig,
   EntityConfigLike,
@@ -92,6 +93,17 @@ function validateEntityList(list: unknown, key: string, groups: boolean): void {
   });
 }
 
+/** Whether an alert's `active` is an object with a text icon and color and a true or false pulse. */
+function isActiveConfig(value: unknown): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const { icon, color, pulse } = value as Record<string, unknown>;
+  return (
+    (icon === undefined || typeof icon === 'string') &&
+    (color === undefined || typeof color === 'string') &&
+    (pulse === undefined || typeof pulse === 'boolean')
+  );
+}
+
 /** Validates a user config. Throws ConfigError with a readable message. */
 export function validateConfig(config: unknown): RoomCardConfig {
   if (!config || typeof config !== 'object') throw new ConfigError('invalid_config');
@@ -137,9 +149,12 @@ export function validateConfig(config: unknown): RoomCardConfig {
     }
   });
   c.alerts?.forEach((item, i) => {
-    const severity = typeof item === 'string' ? undefined : item.severity;
-    if (severity !== undefined && !SEVERITIES.includes(severity)) {
+    if (typeof item === 'string') return;
+    if (item.severity !== undefined && !SEVERITIES.includes(item.severity)) {
       throw new ConfigError('invalid_severity', { i });
+    }
+    if (item.active !== undefined && !isActiveConfig(item.active)) {
+      throw new ConfigError('invalid_active', { i });
     }
   });
   // Longer lists are allowed: the card draws as many as fit (see visibleItems
@@ -259,16 +274,45 @@ export function alertRingPosition(i: number): { x: number; y: number } {
 }
 
 /**
- * An alert's severity: the configured one, else 'error' for leaks, smoke,
- * gas and other danger classes, else undefined (the room color).
+ * An alert's own `active` settings, with a deprecated `severity` turned into
+ * them. `active` wins where both set something.
  */
-export function alertSeverity(
+export function activeSettings(conf: EntityConfig): AlertActive {
+  const legacy: AlertActive = conf.severity ? SEVERITY_ACTIVE[conf.severity] : {};
+  return { ...legacy, ...conf.active };
+}
+
+/** Whether an alert is a danger: a jammed lock, or a leak, smoke, gas or other danger sensor. */
+export function isDanger(stateObj: HassEntity | undefined): boolean {
+  if (stateObj?.state === 'jammed') return true;
+  return DANGER_DEVICE_CLASSES.includes(deviceClass(stateObj) ?? '');
+}
+
+/**
+ * How an alert looks while it is on: its icon (undefined for its usual one),
+ * its CSS color (undefined for the card's color) and whether it pulses.
+ * Unset settings are automatic: a danger is red and pulses, anything else has
+ * the card's color.
+ */
+export function alertLook(
   conf: EntityConfig,
   stateObj: HassEntity | undefined,
-): AlertSeverity | undefined {
-  if (conf.severity) return conf.severity;
-  if (stateObj?.state === 'jammed') return 'error';
-  return DANGER_DEVICE_CLASSES.includes(deviceClass(stateObj) ?? '') ? 'error' : undefined;
+): { icon?: string; color?: string; pulse: boolean } {
+  const active = activeSettings(conf);
+  const danger = isDanger(stateObj);
+  const color = active.color ?? (danger ? 'danger' : 'card');
+  return {
+    icon: active.icon,
+    color:
+      color === 'danger'
+        ? 'var(--rcp-alert)'
+        : color === 'state'
+          ? stateColor(stateObj)
+          : color === 'card'
+            ? undefined
+            : resolveColor(color),
+    pulse: active.pulse ?? danger,
+  };
 }
 
 /**
@@ -336,7 +380,7 @@ export function shownMember(
     kind === 'alert' ? alertHighlighted(conf, s) : buttonHighlighted(conf, s),
   );
   return (
-    (kind === 'alert' ? lit.find((s) => alertSeverity(conf, s) === 'error') : undefined) ??
+    (kind === 'alert' ? lit.find((s) => alertLook(conf, s).pulse) : undefined) ??
     lit[0] ??
     members.find((s) => !isUnavailable(s)) ??
     members[0]

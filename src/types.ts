@@ -67,9 +67,11 @@ export interface EntityConfig {
   icon?: string;
   /** Button color while on; defaults to the domain's state color. */
   color?: string;
+  /** Alerts only: the icon, color and pulse while the alert is on. */
+  active?: AlertActive;
   /**
-   * Alert severity while on: red, orange or blue, or `none` for the icon's
-   * own state color. Errors also pulse.
+   * Deprecated, use `active`: `error` is red and pulses, `warning` orange,
+   * `info` blue and `none` the icon's own color.
    */
   severity?: AlertSeverity;
   /**
@@ -93,6 +95,18 @@ export interface EntityConfig {
 }
 
 export type AlertSeverity = 'error' | 'warning' | 'info' | 'none';
+
+/** How an alert looks while it is on. Unset values are automatic. */
+export interface AlertActive {
+  /** Icon while on. */
+  icon?: string;
+  /**
+   * `card` for the card's color, `state` for the icon's own state color, a
+   * Home Assistant color name or any CSS color.
+   */
+  color?: string;
+  pulse?: boolean;
+}
 
 export type Aggregate = 'avg' | 'min' | 'max';
 

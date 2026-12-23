@@ -18,7 +18,7 @@ import {
   alertHighlighted,
   buttonHighlighted,
   isAlertOn,
-  alertSeverity,
+  alertLook,
   isToggleable,
   isUnavailable,
   mergeEntityList,
@@ -64,6 +64,26 @@ describe('validateConfig', () => {
         alerts: ['binary_sensor.a', { entity: 'binary_sensor.b', severity: 'red' }],
       },
       "'alerts[1].severity' must be error, warning, info or none",
+    ],
+    [
+      { type: 'x', name: 'A', alerts: [{ entity: 'binary_sensor.b', active: 'red' }] },
+      "'alerts[0].active' takes icon and color as text and pulse as true or false",
+    ],
+    [
+      { type: 'x', name: 'A', alerts: [{ entity: 'binary_sensor.b', active: [] }] },
+      "'alerts[0].active' takes",
+    ],
+    [
+      { type: 'x', name: 'A', alerts: [{ entity: 'binary_sensor.b', active: { pulse: 'yes' } }] },
+      "'alerts[0].active' takes",
+    ],
+    [
+      { type: 'x', name: 'A', alerts: [{ entity: 'binary_sensor.b', active: { icon: 3 } }] },
+      "'alerts[0].active' takes",
+    ],
+    [
+      { type: 'x', name: 'A', alerts: [{ entity: 'binary_sensor.b', active: { color: false } }] },
+      "'alerts[0].active' takes",
     ],
     [
       { type: 'x', name: 'A', alerts: [{ entity: 'binary_sensor.b', show: 'sometimes' }] },
@@ -601,11 +621,38 @@ describe('layout limits', () => {
     expect(isAlertOn(undefined)).toBe(false);
   });
 
-  it('makes a jammed lock an error unless a severity is set', () => {
+  it('makes a jammed lock red and pulsing unless active says otherwise', () => {
     const jammed = entity('lock.x', 'jammed');
-    expect(alertSeverity({ entity: 'lock.x' }, jammed)).toBe('error');
-    expect(alertSeverity({ entity: 'lock.x', severity: 'info' }, jammed)).toBe('info');
-    expect(alertSeverity({ entity: 'lock.x' }, entity('lock.x', 'unlocked'))).toBeUndefined();
+    const unlocked = entity('lock.x', 'unlocked');
+    expect(alertLook({ entity: 'lock.x' }, jammed)).toEqual({
+      icon: undefined,
+      color: 'var(--rcp-alert)',
+      pulse: true,
+    });
+    expect(alertLook({ entity: 'lock.x' }, unlocked)).toEqual({
+      icon: undefined,
+      color: undefined,
+      pulse: false,
+    });
+    // A deprecated severity still works, and active wins over it.
+    expect(alertLook({ entity: 'lock.x', severity: 'info' }, jammed).color).toBe(
+      'var(--blue-color)',
+    );
+    expect(alertLook({ entity: 'lock.x', severity: 'error' }, unlocked)).toMatchObject({
+      color: 'var(--red-color)',
+      pulse: true,
+    });
+    const own = { entity: 'lock.x', severity: 'error' as const };
+    expect(
+      alertLook(
+        { ...own, active: { icon: 'mdi:lock-alert', color: '#123456', pulse: false } },
+        jammed,
+      ),
+    ).toEqual({ icon: 'mdi:lock-alert', color: '#123456', pulse: false });
+    expect(alertLook({ entity: 'lock.x', active: { color: 'card' } }, jammed)).toMatchObject({
+      color: undefined,
+      pulse: true,
+    });
   });
 
   it("uses the theme's lock color for the lock's state", () => {

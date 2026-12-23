@@ -7,7 +7,7 @@ import { CARD_TAG, CARD_VERSION, EDITOR_TAG } from './const';
 import './editor';
 import {
   alertRingPosition,
-  alertSeverity,
+  alertLook,
   computeDomain,
   entityName,
   formatState,
@@ -21,7 +21,6 @@ import {
   memberIds,
   resolveColor,
   shownMember,
-  stateColor,
   visibleAlerts,
   visibleButtons,
   resolveRoom,
@@ -270,21 +269,20 @@ export class RoomCardPro extends LitElement {
     const label = active
       ? `${localize(hass, 'card.alert')}: ${name}${count}`
       : `${name}: ${!stateObj || unavailable ? localize(hass, 'card.unavailable') : formatState(hass, stateObj)}`;
-    const severity = active ? alertSeverity(conf, stateObj) : undefined;
+    const look = active ? alertLook(conf, stateObj) : undefined;
+    const icon = look?.icon ?? conf.icon;
     return html`<button
       class=${classMap({
         alert: true,
         active,
         unavailable,
-        error: severity === 'error',
-        warning: severity === 'warning',
-        info: severity === 'info',
-        'state-color': severity === 'none',
+        colored: look?.color !== undefined,
+        pulse: look?.pulse === true,
       })}
       style=${styleMap({
         left: `${pos.x}%`,
         top: `${pos.y}%`,
-        '--rcp-state-color': severity === 'none' ? stateColor(stateObj) : undefined,
+        '--rcp-active-color': look?.color,
       })}
       title=${label}
       aria-label=${label}
@@ -292,8 +290,8 @@ export class RoomCardPro extends LitElement {
       @click=${g.click}
     >
       ${
-        conf.icon
-          ? html`<ha-icon .icon=${conf.icon}></ha-icon>`
+        icon
+          ? html`<ha-icon .icon=${icon}></ha-icon>`
           : html`<ha-state-icon .hass=${hass} .stateObj=${stateObj}></ha-state-icon>`
       }
     </button>`;

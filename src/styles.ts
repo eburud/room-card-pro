@@ -9,8 +9,6 @@ export const cardStyles = css`
   :host {
     --rcp-accent: var(--amber-color, #ffc107);
     --rcp-alert: var(--error-color, #db4437);
-    --rcp-alert-warning: var(--warning-color, #ff9800);
-    --rcp-alert-info: var(--info-color, #039be5);
     --rcp-button-size: 40px;
     --rcp-button-gap: 6px;
     --rcp-bubble-opacity: 30%;
@@ -198,33 +196,14 @@ export const cardStyles = css`
     color: color-mix(in srgb, var(--rcp-accent) 85%, var(--primary-text-color, #fff));
   }
 
-  /* Severity colors while on: error red, warning orange, info blue, and
-     none in the icon's own Home Assistant state color. */
-  .alert.error {
-    --rcp-severity: var(--rcp-alert);
+  /* An alert that is on in its own color: a danger red, a chosen color, or
+     the icon's own Home Assistant state color. */
+  .alert.colored {
+    color: var(--rcp-active-color);
   }
 
-  .alert.warning {
-    --rcp-severity: var(--rcp-alert-warning);
-  }
-
-  .alert.info {
-    --rcp-severity: var(--rcp-alert-info);
-  }
-
-  .alert.state-color {
-    --rcp-severity: var(--rcp-state-color);
-  }
-
-  .alert.error,
-  .alert.warning,
-  .alert.info,
-  .alert.state-color {
-    color: var(--rcp-severity);
-  }
-
-  /* Errors pulse: one beat every 0.5 s. */
-  .alert.error {
+  /* Pulsing: one beat every 0.5 s. */
+  .alert.pulse {
     animation: rcp-pulse var(--rcp-pulse-duration, 0.5s) ease-in-out infinite;
   }
 
@@ -239,7 +218,7 @@ export const cardStyles = css`
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .alert.error {
+    .alert.pulse {
       animation: none;
     }
   }

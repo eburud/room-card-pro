@@ -19,8 +19,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
   and `co2_aggregate` choose the average (`avg`, the default), lowest (`min`)
   or highest (`max`). The visual editor picks several sensors of each kind.
 
+- `active` sets an alert's icon, color and pulse while it is on. The color can
+  be the card's color (`card`), the icon's own color (`state`), a Home
+  Assistant color name or any CSS color. The visual editor has a **When on**
+  section in each alert.
+
 ### Changed
 
+- `active` replaces `severity`, which still works but is deprecated: `error`
+  is red and pulses, `warning` orange, `info` blue and `none` the icon's own
+  color. The visual editor turns it into `active` when you save. Errors now
+  use the Home Assistant red, and the `--rcp-alert-warning` and
+  `--rcp-alert-info` theme variables are gone. Leaks and other dangers are
+  still red (`--rcp-alert`) and pulse by default.
 - With `auto_sensors`, an area's CO₂ sensor now shows among the sensors,
   unless you list it in `sensors` or set `co2_sensor`.
 

@@ -256,7 +256,7 @@ describe('room-card-pro', () => {
       {
         name: 'Den',
         alerts: [
-          { entity: 'binary_sensor.window', show: 'active', severity: 'error' },
+          { entity: 'binary_sensor.window', show: 'active', active: { pulse: true } },
           { entity: 'binary_sensor.motion', show: 'active' },
           'binary_sensor.update',
         ],
@@ -266,7 +266,7 @@ describe('room-card-pro', () => {
     const labels = () => $$(card, '.alert').map((a) => a.getAttribute('aria-label'));
     // The open window goes first, before the alert shown always.
     expect(labels()).toEqual(['Alert: Window', 'Alert: Update']);
-    expect(at($$(card, '.alert'), 0).classList.contains('error')).toBe(true);
+    expect(at($$(card, '.alert'), 0).classList.contains('pulse')).toBe(true);
 
     card.hass = withState(card.hass!, 'binary_sensor.window', 'off');
     await card.updateComplete;
@@ -312,7 +312,7 @@ describe('room-card-pro', () => {
         { entity: 'light.lamp', invert: true },
         { entity: 'light.ceiling', invert: true },
       ],
-      alerts: [{ entity: 'binary_sensor.motion', invert: true, severity: 'error' }],
+      alerts: [{ entity: 'binary_sensor.motion', invert: true, active: { pulse: true } }],
     });
     const buttons = $$(card, '.button');
     // The lamp is off, so it is highlighted; aria-pressed still tells the real state.
@@ -320,7 +320,7 @@ describe('room-card-pro', () => {
     expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
     const alert = at($$(card, '.alert'), 0);
     expect(alert.classList.contains('active')).toBe(true);
-    expect(alert.classList.contains('error')).toBe(true);
+    expect(alert.classList.contains('pulse')).toBe(true);
     expect(alert.getAttribute('aria-label')).toBe('Alert: Motion');
     expect($(card, 'ha-card')?.classList.contains('active')).toBe(true);
 
@@ -333,7 +333,7 @@ describe('room-card-pro', () => {
     const card = await mount({
       name: 'Hall',
       entities: ['lock.back', 'lock.front'],
-      alerts: ['lock.front', { entity: 'lock.back', severity: 'none' }],
+      alerts: ['lock.front', { entity: 'lock.back', active: { color: 'state' } }],
     });
     const alerts = $$(card, '.alert');
     // The locked front door is off; the unlocked back door is on, in the lock color.
@@ -346,10 +346,13 @@ describe('room-card-pro', () => {
       '--rcp-button-on:var(--state-lock-unlocked-color, var(--rcp-accent))',
     );
 
-    // A jammed lock is a pulsing error by default.
+    // A jammed lock is red and pulses by default.
     card.hass = withState(card.hass!, 'lock.front', 'jammed');
     await card.updateComplete;
-    expect(at($$(card, '.alert'), 0).classList.contains('error')).toBe(true);
+    expect(at($$(card, '.alert'), 0).classList.contains('pulse')).toBe(true);
+    expect(at($$(card, '.alert'), 0).style.getPropertyValue('--rcp-active-color')).toBe(
+      'var(--rcp-alert)',
+    );
   });
 
   it('uses a button color when one is set', async () => {
@@ -382,7 +385,7 @@ describe('room-card-pro', () => {
       hass,
     );
     const [smoke, window, gone] = $$(card, '.alert');
-    expect(smoke!.classList.contains('error')).toBe(false);
+    expect(smoke!.classList.contains('pulse')).toBe(false);
     expect(window!.classList.contains('unavailable')).toBe(true);
     expect(window!.getAttribute('aria-label')).toBe('Window: Unavailable');
     expect(gone!.getAttribute('aria-label')).toBe('binary_sensor.gone: Unavailable');
@@ -404,7 +407,7 @@ describe('room-card-pro', () => {
     expect(new Set(badges.map((b) => b.style.left)).size).toBe(6);
   });
 
-  it('shows active alerts in their severity color, errors by default for leaks', async () => {
+  it('shows active alerts in their own icon, color and pulse; leaks red and pulsing', async () => {
     const hass = makeHass();
     for (const id of ['leak', 'door', 'light', 'quiet', 'smoke']) {
       hass.states[`binary_sensor.${id}`] = {
@@ -422,25 +425,38 @@ describe('room-card-pro', () => {
         alerts: [
           'binary_sensor.window',
           'binary_sensor.leak',
-          { entity: 'binary_sensor.door', severity: 'warning' },
+          { entity: 'binary_sensor.door', active: { color: 'orange', icon: 'mdi:door-open' } },
           { entity: 'binary_sensor.light', severity: 'info' },
-          { entity: 'binary_sensor.quiet', severity: 'error' },
-          { entity: 'binary_sensor.smoke', severity: 'none' },
+          { entity: 'binary_sensor.quiet', active: { pulse: true, color: 'red' } },
+          { entity: 'binary_sensor.smoke', active: { color: 'state', pulse: false } },
         ],
       },
       hass,
     );
     const alerts = $$(card, '.alert');
-    const levels = alerts.map((a) =>
-      ['error', 'warning', 'info', 'state-color'].filter((c) => a.classList.contains(c)).join(),
+    const look = (a: HTMLElement) =>
+      [a.classList.contains('pulse') ? 'pulse' : '', a.style.getPropertyValue('--rcp-active-color')]
+        .filter(Boolean)
+        .join(' ');
+    // Window: the card color. Leak: red and pulsing. Light: a deprecated
+    // severity, still blue. Quiet: off, so dimmed. Smoke: its own color, still.
+    expect(alerts.map(look)).toEqual([
+      '',
+      'pulse var(--rcp-alert)',
+      'var(--orange-color)',
+      'var(--blue-color)',
+      '',
+      'var(--state-binary_sensor-smoke-on-color, var(--state-binary_sensor-active-color, var(--rcp-accent)))',
+    ]);
+    expect(at(alerts, 0).classList.contains('colored')).toBe(false);
+    expect(at(alerts, 2).classList.contains('colored')).toBe(true);
+    expect((at(alerts, 2).querySelector('ha-icon') as unknown as { icon: string }).icon).toBe(
+      'mdi:door-open',
     );
-    // Window: no severity (room color). Quiet: an error, but off, so dimmed.
-    // Smoke with 'none': not an error, but Home Assistant's smoke color.
-    expect(levels).toEqual(['', 'error', 'warning', 'info', '', 'state-color']);
-    expect(at(alerts, 5).getAttribute('style')).toContain(
-      '--rcp-state-color:var(--state-binary_sensor-smoke-on-color, var(--state-binary_sensor-active-color, var(--rcp-accent)))',
-    );
-    expect(at(alerts, 0).getAttribute('style')).not.toContain('--rcp-state-color');
+    // The icon while on is used only while on.
+    card.hass = withState(card.hass!, 'binary_sensor.door', 'off');
+    await card.updateComplete;
+    expect(at($$(card, '.alert'), 2).querySelector('ha-icon')).toBeNull();
   });
 
   it('keeps button presses from triggering the card action', async () => {
@@ -481,11 +497,11 @@ describe('room-card-pro', () => {
   it('shows a group of locks as one alert, on while any is unlocked', async () => {
     const card = await mount({
       name: 'Hall',
-      alerts: [{ group: ['lock.front', 'lock.back'], name: 'Locks', severity: 'warning' }],
+      alerts: [{ group: ['lock.front', 'lock.back'], name: 'Locks', active: { color: 'orange' } }],
     });
     const alert = () => at($$(card, '.alert'), 0);
     expect(alert().classList.contains('active')).toBe(true);
-    expect(alert().classList.contains('warning')).toBe(true);
+    expect(alert().classList.contains('colored')).toBe(true);
     expect(alert().getAttribute('aria-label')).toBe('Alert: Locks (1 of 2)');
 
     card.hass = withState(card.hass!, 'lock.back', 'locked');

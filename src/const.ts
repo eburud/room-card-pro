@@ -34,8 +34,41 @@ export const ALERT_DEVICE_CLASSES = [
   'safety',
 ];
 
-/** Alert severities, from most to least severe. */
+/** Alert severities, from most to least severe. Deprecated: see `active`. */
 export const SEVERITIES = ['error', 'warning', 'info', 'none'] as const;
+
+/** What a deprecated `severity` means as `active` settings. */
+export const SEVERITY_ACTIVE = {
+  error: { color: 'red', pulse: true },
+  warning: { color: 'orange' },
+  info: { color: 'blue' },
+  none: { color: 'state' },
+} as const;
+
+/** Keys an alert's `active` settings take. */
+export const ACTIVE_KEYS = ['icon', 'color', 'pulse'] as const;
+
+/**
+ * Colors offered for an alert that is on, after the card's color (`card`) and
+ * the icon's own state color (`state`). Any CSS color also works.
+ */
+export const ACTIVE_COLORS = [
+  'red',
+  'pink',
+  'purple',
+  'indigo',
+  'blue',
+  'cyan',
+  'teal',
+  'green',
+  'lime',
+  'yellow',
+  'amber',
+  'orange',
+  'deep-orange',
+  'brown',
+  'grey',
+] as const;
 
 /** How several sensors of one kind become one value. */
 export const AGGREGATES = ['avg', 'min', 'max'] as const;
@@ -63,7 +96,7 @@ export const CLIMATE_SENSORS = [
 /** When an alert or button shows: always (dimmed while off), only while on, or only while off. */
 export const SHOW_OPTIONS = ['always', 'active', 'inactive'] as const;
 
-/** Alert device classes that default to the 'error' severity. */
+/** Alert device classes that are red and pulse while on, unless `active` says otherwise. */
 export const DANGER_DEVICE_CLASSES = [
   'moisture',
   'smoke',
