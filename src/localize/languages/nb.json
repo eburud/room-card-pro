@@ -4,15 +4,18 @@
     "entity_not_found": "Fant ikke entiteten: {entity}",
     "no_area": "Fant ikke området: {area}",
     "alert": "Varsel",
-    "group_count": "{on} av {total}"
+    "group_count": "{on} av {total}",
+    "aggregate_avg": "Gjennomsnitt",
+    "aggregate_min": "Lavest",
+    "aggregate_max": "Høyest"
   },
   "editor": {
     "area": "Område",
     "name": "Navn",
     "icon": "Ikon",
     "color": "Aksentfarge",
-    "temperature_sensor": "Temperatursensor",
-    "humidity_sensor": "Fuktighetssensor",
+    "temperature_sensor": "Temperatursensorer",
+    "humidity_sensor": "Fuktighetssensorer",
     "sensors": "Ekstra sensorer",
     "entities": "Enheter",
     "alerts": "Varsler",
@@ -26,11 +29,15 @@
     "section_appearance": "Utseende",
     "section_interactions": "Interaksjoner",
     "helper": {
-      "sensors": "Dra for å endre rekkefølgen. Temperatur og fuktighet kommer først, med mindre du også legger dem til her: da får de den plassen.",
+      "sensors": "Dra for å endre rekkefølgen. Temperatur, fuktighet og CO₂ kommer først, med mindre du også legger dem til her: da får de den plassen. Åpne en sensor nedenfor for å vise eller endre ikonet.",
       "entities": "Opptil fire knapper, ovenfra og ned. Dra for å endre rekkefølgen. Knapper som bare vises når de er på eller bare når de er av, kommer først, over dem som alltid vises; blir det for mange, skjules de siste som alltid vises. Åpne en knapp nedenfor for å velge navn, ikon, farge, når den vises og handlinger. Bruk «Grupper med» i en seksjon for å lage én knapp for flere enheter.",
       "alerts": "Opptil seks ikoner rundt romikonet, fra venstre mot høyre. Dra for å endre rekkefølgen. Varsler som bare vises når de er på eller bare når de er av, kommer først, foran dem som alltid vises; blir det for mange, skjules de siste som alltid vises. Åpne et varsel nedenfor for å velge alvorlighet, når det vises, navn, ikon og handling. Bruk «Grupper med» i en seksjon for å lage ett ikon for flere sensorer eller låser.",
       "invert": "Uthevet når av og dempet når på. «Bare når på» betyr da når den er uthevet.",
-      "group": "Velg flere entiteter som skal vises sammen med denne som ett ikon. Det er på når en av dem er på. Tøm for å vise bare denne."
+      "group": "Velg flere entiteter som skal vises sammen med denne som ett ikon. Det er på når en av dem er på. Tøm for å vise bare denne.",
+      "show_icon": "På som standard når kortet viser sensorikoner eller du velger et ikon.",
+      "temperature_sensor": "Velg flere enn én for å vise gjennomsnittet, laveste eller høyeste verdi.",
+      "humidity_sensor": "Velg flere enn én for å vise gjennomsnittet, laveste eller høyeste verdi.",
+      "co2_sensor": "Velg flere enn én for å vise gjennomsnittet, laveste eller høyeste verdi."
     },
     "button_title": "Knapp {n}: {name}",
     "button_name": "Navn",
@@ -49,7 +56,7 @@
     "severity_warning": "Advarsel: oransje",
     "severity_info": "Informasjon: blå",
     "auto_devices": "Legg til enheter fra området",
-    "auto_sensors": "Legg til temperatur- og fuktighetssensorer fra området",
+    "auto_sensors": "Legg til temperatur-, fuktighets- og CO₂-sensorer fra området",
     "auto_alerts": "Legg til varsler fra området",
     "severity_none": "Ingen: ikonets egen farge",
     "alert_show": "Vis",
@@ -61,17 +68,30 @@
     "alert_invert": "Inverter",
     "button_group": "Grupper med",
     "alert_group": "Grupper med",
-    "group_count": "{count} entiteter"
+    "group_count": "{count} entiteter",
+    "sensor_icons": "Vis et ikon foran hver sensor",
+    "sensor_title": "Sensor {n}: {name}",
+    "sensor_show_icon": "Vis ikon",
+    "sensor_icon": "Ikon",
+    "co2_sensor": "CO₂-sensorer",
+    "temperature_aggregate": "Temperatur som vises",
+    "humidity_aggregate": "Fuktighet som vises",
+    "co2_aggregate": "CO₂ som vises",
+    "aggregate_avg": "Gjennomsnitt",
+    "aggregate_min": "Lavest",
+    "aggregate_max": "Høyest"
   },
   "error": {
     "invalid_config": "Ugyldig konfigurasjon",
     "missing_target": "Angi minst én av 'area', 'name' eller 'entities'",
-    "invalid_entity": "'{key}' er ikke en gyldig entitets-ID",
+    "invalid_entity": "'{key}' må være en entitets-ID eller en liste med entitets-ID-er",
     "not_a_list": "'{key}' må være en liste",
     "invalid_list_item": "'{key}[{i}]' er ikke en gyldig entitets-ID",
     "invalid_show": "'{key}[{i}].show' må være always, active eller inactive",
     "invalid_invert": "'{key}[{i}].invert' må være true eller false",
     "invalid_group": "'{key}[{i}].group' må være en liste med entitets-ID-er, uten 'entity'",
-    "invalid_severity": "'alerts[{i}].severity' må være error, warning, info eller none"
+    "invalid_severity": "'alerts[{i}].severity' må være error, warning, info eller none",
+    "invalid_show_icon": "'sensors[{i}].show_icon' må være true eller false",
+    "invalid_aggregate": "'{key}' må være avg, min eller max"
   }
 }

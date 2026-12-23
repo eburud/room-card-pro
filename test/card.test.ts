@@ -125,6 +125,61 @@ describe('room-card-pro', () => {
     expect($(card, '.sensor')?.textContent).toBe('612 ppm');
   });
 
+  it('shows sensor icons when asked, with a chosen icon or the state icon', async () => {
+    const card = await mount({
+      area: 'living_room',
+      sensors: [{ entity: 'sensor.co2', icon: 'mdi:molecule-co2' }],
+    });
+    const [temp, hum, co2] = $$(card, '.sensor');
+    expect(temp!.querySelector('.sensor-icon')).toBeNull();
+    expect(hum!.querySelector('.sensor-icon')).toBeNull();
+    expect((co2!.querySelector('ha-icon.sensor-icon') as unknown as { icon: string }).icon).toBe(
+      'mdi:molecule-co2',
+    );
+    expect(co2!.textContent.trim()).toBe('612 ppm');
+
+    const all = await mount({ area: 'living_room', sensor_icons: true });
+    expect($$(all, '.sensor ha-state-icon.sensor-icon')).toHaveLength(2);
+    expect($$(all, '.sensor').map((s) => s.textContent.trim())).toEqual(['21.5 °C', '45 %']);
+  });
+
+  it('shows several sensors as one value, with how they are combined', async () => {
+    const hass = makeHass();
+    hass.states['sensor.temp2'] = {
+      ...stateOf(hass, 'sensor.temp'),
+      entity_id: 'sensor.temp2',
+      state: '19.5',
+    };
+    const card = await mount(
+      {
+        area: 'living_room',
+        temperature_sensor: ['sensor.temp', 'sensor.temp2'],
+        temperature_aggregate: 'min',
+      },
+      hass,
+    );
+    const [temp] = $$(card, '.sensor');
+    expect(temp!.textContent.trim()).toBe('19.5 °C');
+    // A missing first sensor: the icon comes from the next one.
+    const icons = await mount(
+      {
+        area: 'living_room',
+        sensor_icons: true,
+        temperature_sensor: ['sensor.gone', 'sensor.temp2'],
+      },
+      hass,
+    );
+    const icon = $(icons, '.sensor ha-state-icon') as unknown as {
+      stateObj: { entity_id: string };
+    };
+    expect(icon.stateObj.entity_id).toBe('sensor.temp2');
+    expect(temp!.title).toBe('Lowest: Temperature, Temperature');
+    card.hass = withState(withState(hass, 'sensor.temp', 'unavailable'), 'sensor.temp2', 'unknown');
+    await card.updateComplete;
+    expect($(card, '.sensor')!.textContent.trim()).toBe('—');
+    expect($(card, '.sensor')!.classList.contains('unavailable')).toBe(true);
+  });
+
   it('flows up to five sensors in one block', async () => {
     const hass = makeHass();
     hass.states['sensor.lux'] = { ...stateOf(hass, 'sensor.co2'), entity_id: 'sensor.lux' };

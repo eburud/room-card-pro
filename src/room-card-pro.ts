@@ -27,7 +27,10 @@ import {
   resolveRoom,
   trackedEntityIds,
   validateConfig,
-  visibleSensorIds,
+  sensorIcon,
+  sensorTitle,
+  sensorValue,
+  visibleSensors,
   withDefaultActions,
 } from './helpers';
 import { localize } from './localize/localize';
@@ -211,14 +214,29 @@ export class RoomCardPro extends LitElement {
    */
   private _renderSensors(hass: HomeAssistant, room: ResolvedRoom): TemplateResult {
     return html`<div class="sensors">
-      ${visibleSensorIds(hass, room).map((id) => {
-        const stateObj = hass.states[id];
-        const unavailable = isUnavailable(stateObj);
-        const name = entityName(hass, { entity: id });
+      ${visibleSensors(hass, room).map((item) => {
+        const value = sensorValue(hass, item);
+        const name = sensorTitle(hass, item);
+        const icon = sensorIcon(room, item.id);
+        // The first sensor that exists, when the one whose options apply does not.
+        const stateObj =
+          hass.states[item.id] ??
+          /* v8 ignore next -- a visible item always has ids */
+          hass.states[item.ids[0] ?? ''];
         return html`<span
-          class=${classMap({ sensor: true, unavailable })}
-          title=${unavailable ? `${name}: ${localize(hass, 'card.unavailable')}` : name}
-          >${unavailable || !stateObj ? '—' : formatState(hass, stateObj)}</span
+          class=${classMap({ sensor: true, unavailable: value === undefined })}
+          title=${value === undefined ? `${name}: ${localize(hass, 'card.unavailable')}` : name}
+          >${
+            icon === undefined
+              ? nothing
+              : icon
+                ? html`<ha-icon class="sensor-icon" .icon=${icon}></ha-icon>`
+                : html`<ha-state-icon
+                    class="sensor-icon"
+                    .hass=${hass}
+                    .stateObj=${stateObj}
+                  ></ha-state-icon>`
+          }${value ?? '—'}</span
         >`;
       })}
     </div>`;

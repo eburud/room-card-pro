@@ -1,5 +1,7 @@
 import {
+  AGGREGATES,
   ALERT_DEVICE_CLASSES,
+  CLIMATE_SENSORS,
   ALERT_RING,
   AUTO_ENTITY_DOMAINS,
   DANGER_DEVICE_CLASSES,
@@ -16,7 +18,9 @@ import {
 } from './const';
 import { localize } from './localize/localize';
 import type {
+  Aggregate,
   AlertSeverity,
+  ClimateSensor,
   EntityConfig,
   EntityConfigLike,
   EntityItem,
@@ -24,6 +28,7 @@ import type {
   HomeAssistant,
   ResolvedRoom,
   RoomCardConfig,
+  SensorItem,
 } from './types';
 
 const ENTITY_ID_RE = /^[a-z0-9_]+\.[a-z0-9_]+$/;
@@ -94,10 +99,18 @@ export function validateConfig(config: unknown): RoomCardConfig {
   if (!c.area && !c.name && !c.entities?.length) {
     throw new ConfigError('missing_target');
   }
-  for (const key of ['temperature_sensor', 'humidity_sensor'] as const) {
-    const v = c[key];
-    if (v !== undefined && (typeof v !== 'string' || !ENTITY_ID_RE.test(v))) {
+  for (const { key, aggregateKey } of CLIMATE_SENSORS) {
+    const v: unknown = c[key];
+    const ids = typeof v === 'string' ? [v] : v;
+    if (
+      v !== undefined &&
+      !(Array.isArray(ids) && ids.length > 0 && ids.every((id) => isEntityId(id)))
+    ) {
       throw new ConfigError('invalid_entity', { key });
+    }
+    const aggregate = c[aggregateKey];
+    if (aggregate !== undefined && !AGGREGATES.includes(aggregate)) {
+      throw new ConfigError('invalid_aggregate', { key: aggregateKey });
     }
   }
   validateEntityList(c.entities, 'entities', true);
@@ -114,6 +127,15 @@ export function validateConfig(config: unknown): RoomCardConfig {
       }
     });
   }
+  c.sensors?.forEach((item, i) => {
+    if (
+      typeof item !== 'string' &&
+      item.show_icon !== undefined &&
+      typeof item.show_icon !== 'boolean'
+    ) {
+      throw new ConfigError('invalid_show_icon', { i });
+    }
+  });
   c.alerts?.forEach((item, i) => {
     const severity = typeof item === 'string' ? undefined : item.severity;
     if (severity !== undefined && !SEVERITIES.includes(severity)) {
@@ -125,29 +147,95 @@ export function validateConfig(config: unknown): RoomCardConfig {
   return c;
 }
 
-/**
- * Sensor order: temperature and humidity first, then `sensors` in list order.
- * A temperature or humidity sensor that is also in `sensors` takes that place
- * instead, so the order can be set freely.
- */
-function orderedSensorIds(
-  temperature: string | undefined,
-  humidity: string | undefined,
-  sensors: string[],
-): string[] {
-  const first = [temperature, humidity].filter((id): id is string => !!id && !sensors.includes(id));
-  return [...new Set([...first, ...sensors])];
+/** A climate setting as a list: one entity id, several, or none. */
+export function sensorList(value: string | string[] | undefined): string[] {
+  if (value === undefined) return [];
+  return typeof value === 'string' ? [value] : value;
 }
 
-/** The sensors to show, in order, skipping entities that do not exist, at most MAX_SENSORS. */
-export function visibleSensorIds(hass: HomeAssistant, room: ResolvedRoom): string[] {
-  return orderedSensorIds(
-    room.temperature,
-    room.humidity,
-    room.sensors.map((s) => s.entity),
-  )
-    .filter((id) => !!hass.states[id])
+/**
+ * The values to show, in order, at most MAX_SENSORS: temperature, humidity
+ * and CO₂ first, then `sensors` in list order. A climate sensor that is also
+ * in `sensors` puts its whole group in that place instead, so the order can
+ * be set freely. Sensors that do not exist are skipped.
+ */
+export function visibleSensors(hass: HomeAssistant, room: ResolvedRoom): SensorItem[] {
+  const listed = room.sensors.map((s) => s.entity);
+  const items: SensorItem[] = room.climate
+    .filter((c) => !c.ids.some((id) => listed.includes(id)))
+    .map((c) => ({ id: c.ids[0], ids: c.ids, aggregate: c.aggregate }));
+  const placed = new Set<ClimateSensor>();
+  for (const id of listed) {
+    const group = room.climate.find((c) => c.ids.includes(id));
+    if (group) {
+      if (placed.has(group)) continue;
+      placed.add(group);
+      items.push({ id, ids: group.ids, aggregate: group.aggregate });
+    } else if (!items.some((item) => item.ids.length === 1 && item.id === id)) {
+      items.push({ id, ids: [id], aggregate: 'avg' });
+    }
+  }
+  return items
+    .map((item) => ({ ...item, ids: item.ids.filter((id) => !!hass.states[id]) }))
+    .filter((item) => item.ids.length > 0)
     .slice(0, MAX_SENSORS);
+}
+
+/** The ids of the sensors that show, one per value. */
+export function visibleSensorIds(hass: HomeAssistant, room: ResolvedRoom): string[] {
+  return visibleSensors(hass, room).map((item) => item.id);
+}
+
+/** Decimals in a sensor's state, so an average is shown like its sensors. */
+function decimals(state: string): number {
+  return state.split('.')[1]?.length ?? 0;
+}
+
+/**
+ * A sensor value as text, or undefined while no sensor of it is available.
+ * Several sensors become one value: their average, rounded to the most
+ * decimals any of them has, or the state of the lowest or highest one.
+ * Sensors that are unavailable or not numeric are left out.
+ */
+export function sensorValue(hass: HomeAssistant, item: SensorItem): string | undefined {
+  const states = item.ids
+    .map((id) => hass.states[id])
+    .filter((s): s is HassEntity => !isUnavailable(s));
+  const [first] = states;
+  if (!first) return undefined;
+  if (item.ids.length === 1) return formatState(hass, first);
+  const numbers = states.filter((s) => s.state.trim() !== '' && Number.isFinite(Number(s.state)));
+  const [base] = numbers;
+  if (!base) return undefined;
+  if (item.aggregate === 'avg') {
+    const avg = numbers.reduce((sum, s) => sum + Number(s.state), 0) / numbers.length;
+    const places = Math.max(...numbers.map((s) => decimals(s.state)));
+    return formatState(hass, { ...base, state: avg.toFixed(places) });
+  }
+  const pick = item.aggregate === 'min' ? Math.min : Math.max;
+  const target = pick(...numbers.map((s) => Number(s.state)));
+  /* v8 ignore next -- target is one of the numbers */
+  const chosen = numbers.find((s) => Number(s.state) === target) ?? base;
+  return formatState(hass, chosen);
+}
+
+/** A sensor value's tooltip: its name, or how several sensors are combined. */
+export function sensorTitle(hass: HomeAssistant, item: SensorItem): string {
+  const names = entityName(hass, { entity: item.id, group: item.ids });
+  if (item.ids.length === 1) return names;
+  return `${localize(hass, `card.aggregate_${item.aggregate}`)}: ${names}`;
+}
+
+/**
+ * The icon to show before a sensor's value: its own `icon`, or '' for the
+ * entity's state icon. Undefined when the sensor shows no icon. A sensor's
+ * `show_icon` wins; else setting `icon` shows it; else the card's
+ * `sensor_icons`.
+ */
+export function sensorIcon(room: ResolvedRoom, id: string): string | undefined {
+  const conf = room.sensors.find((s) => s.entity === id);
+  const show = conf?.show_icon ?? (conf?.icon !== undefined || room.sensorIcons);
+  return show ? (conf?.icon ?? '') : undefined;
 }
 
 /**
@@ -398,12 +486,14 @@ export function resolveRoom(hass: HomeAssistant, config: RoomCardConfig): Resolv
   return {
     name: config.name ?? area?.name ?? config.area ?? '',
     icon: config.icon ?? area?.icon ?? 'mdi:home',
-    temperature:
-      config.temperature_sensor ??
-      (autoSensors ? findSensor(hass, areaIds, 'temperature') : undefined),
-    humidity:
-      config.humidity_sensor ?? (autoSensors ? findSensor(hass, areaIds, 'humidity') : undefined),
+    climate: CLIMATE_SENSORS.map(({ kind, key, aggregateKey, deviceClass: cls }) => {
+      const found = autoSensors ? findSensor(hass, areaIds, cls) : undefined;
+      const ids = config[key] !== undefined ? sensorList(config[key]) : found ? [found] : [];
+      const aggregate: Aggregate = config[aggregateKey] ?? 'avg';
+      return { kind, ids, aggregate };
+    }).filter((c): c is ClimateSensor => c.ids.length > 0),
     sensors: (config.sensors ?? []).map(normalizeEntity),
+    sensorIcons: config.sensor_icons === true,
     entities,
     alerts,
   };
@@ -412,8 +502,7 @@ export function resolveRoom(hass: HomeAssistant, config: RoomCardConfig): Resolv
 /** All entity ids the card depends on, used to skip needless re-renders. */
 export function trackedEntityIds(room: ResolvedRoom): string[] {
   const ids = [
-    room.temperature,
-    room.humidity,
+    ...room.climate.flatMap((c) => c.ids),
     ...room.sensors.map((s) => s.entity),
     ...room.entities.flatMap(memberIds),
     ...room.alerts.flatMap(memberIds),

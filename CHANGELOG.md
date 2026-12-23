@@ -6,6 +6,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `sensor_icons` shows an icon before each sensor's value, and a sensor's own
+  `show_icon` turns its icon on or off. `icon` changes a sensor's icon. The
+  visual editor has a switch for all sensors and a section per sensor.
+- `co2_sensor` sets the CO₂ sensor like `temperature_sensor` and
+  `humidity_sensor`. From an area, the card finds it by the `carbon_dioxide`
+  device class.
+- `temperature_sensor`, `humidity_sensor` and `co2_sensor` take a list of
+  sensors, shown as one value. `temperature_aggregate`, `humidity_aggregate`
+  and `co2_aggregate` choose the average (`avg`, the default), lowest (`min`)
+  or highest (`max`). The visual editor picks several sensors of each kind.
+
+### Changed
+
+- With `auto_sensors`, an area's CO₂ sensor now shows among the sensors,
+  unless you list it in `sensors` or set `co2_sensor`.
+
 ## [1.0.16] - 2026-12-22
 
 ### Added

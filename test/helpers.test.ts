@@ -27,7 +27,11 @@ import {
   resolveRoom,
   trackedEntityIds,
   validateConfig,
+  sensorIcon,
+  sensorTitle,
+  sensorValue,
   visibleSensorIds,
+  visibleSensors,
   withDefaultActions,
 } from '../src/helpers';
 import { at, entity, makeHass, stateOf, withState } from './fixtures';
@@ -41,8 +45,14 @@ describe('validateConfig', () => {
     [null, 'Invalid configuration'],
     ['nope', 'Invalid configuration'],
     [{ type: 'x' }, "Set at least one of 'area', 'name' or 'entities'"],
-    [{ type: 'x', name: 'A', temperature_sensor: 'bad' }, "'temperature_sensor' is not a valid"],
-    [{ type: 'x', name: 'A', humidity_sensor: 3 }, "'humidity_sensor' is not a valid"],
+    [{ type: 'x', name: 'A', temperature_sensor: 'bad' }, "'temperature_sensor' must be an entity"],
+    [
+      { type: 'x', name: 'A', humidity_sensor: 3 },
+      "'humidity_sensor' must be an entity id or a list",
+    ],
+    [{ type: 'x', name: 'A', co2_sensor: [] }, "'co2_sensor' must be an entity id or a list"],
+    [{ type: 'x', name: 'A', co2_sensor: ['sensor.a', 'B'] }, "'co2_sensor' must be an entity"],
+    [{ type: 'x', name: 'A', co2_aggregate: 'median' }, "'co2_aggregate' must be avg, min or max"],
     [{ type: 'x', name: 'A', entities: 'light.a' }, "'entities' must be a list"],
     [{ type: 'x', name: 'A', entities: ['light.a', 'Bad'] }, "'entities[1]'"],
     [{ type: 'x', name: 'A', alerts: [{ name: 'x' }] }, "'alerts[0]'"],
@@ -86,6 +96,10 @@ describe('validateConfig', () => {
     [
       { type: 'x', name: 'A', alerts: [{ entity: 'binary_sensor.b', invert: 'yes' }] },
       "'alerts[0].invert' must be true or false",
+    ],
+    [
+      { type: 'x', name: 'A', sensors: ['sensor.a', { entity: 'sensor.b', show_icon: 'yes' }] },
+      "'sensors[1].show_icon' must be true or false",
     ],
   ])('rejects %j', (config, message) => {
     expect(() => validateConfig(config)).toThrow(message);
@@ -193,9 +207,12 @@ describe('resolveRoom', () => {
     expect(room).toEqual({
       name: 'Living room',
       icon: 'mdi:sofa',
-      temperature: 'sensor.temp',
-      humidity: 'sensor.hum',
+      climate: [
+        { kind: 'temperature', ids: ['sensor.temp'], aggregate: 'avg' },
+        { kind: 'humidity', ids: ['sensor.hum'], aggregate: 'avg' },
+      ],
       sensors: [],
+      sensorIcons: false,
       entities: [
         { entity: 'light.ceiling' },
         { entity: 'light.lamp' },
@@ -220,7 +237,10 @@ describe('resolveRoom', () => {
     expect(room).toMatchObject({
       name: 'Lounge',
       icon: 'mdi:tv',
-      temperature: 'sensor.co2',
+      climate: [
+        { kind: 'temperature', ids: ['sensor.co2'] },
+        { kind: 'humidity', ids: ['sensor.co2'] },
+      ],
       entities: [{ entity: 'light.lamp' }],
       alerts: [{ entity: 'binary_sensor.window', icon: 'mdi:window-open' }],
       sensors: [{ entity: 'sensor.co2' }],
@@ -233,26 +253,29 @@ describe('resolveRoom', () => {
     const full = resolveRoom(hass, area);
     expect(full.entities.length).toBeGreaterThan(0);
     expect(full.alerts.length).toBeGreaterThan(0);
-    expect(full.temperature).toBe('sensor.temp');
+    expect(full.climate[0]).toEqual({
+      kind: 'temperature',
+      ids: ['sensor.temp'],
+      aggregate: 'avg',
+    });
 
     const noDevices = resolveRoom(hass, { ...area, auto_devices: false });
     expect(noDevices).toMatchObject({
       entities: [],
       alerts: full.alerts,
-      temperature: 'sensor.temp',
+      climate: full.climate,
     });
     const noSensors = resolveRoom(hass, { ...area, auto_sensors: false });
     expect(noSensors).toMatchObject({
       entities: full.entities,
       alerts: full.alerts,
-      temperature: undefined,
-      humidity: undefined,
+      climate: [],
     });
     const noAlerts = resolveRoom(hass, { ...area, auto_alerts: false });
     expect(noAlerts).toMatchObject({
       entities: full.entities,
       alerts: [],
-      temperature: 'sensor.temp',
+      climate: full.climate,
     });
     const none = resolveRoom(hass, {
       ...area,
@@ -260,7 +283,7 @@ describe('resolveRoom', () => {
       auto_sensors: false,
       auto_alerts: false,
     });
-    expect(none).toMatchObject({ entities: [], alerts: [], temperature: undefined });
+    expect(none).toMatchObject({ entities: [], alerts: [], climate: [] });
   });
 
   it('falls back to area id, then default icon', () => {
@@ -604,6 +627,102 @@ describe('layout limits', () => {
     expect(stateColor(undefined)).toBe(
       'var(--state-binary_sensor-active-color, var(--rcp-accent))',
     );
+  });
+
+  it('shows sensor icons per sensor, from its icon or from the card', () => {
+    const hass = makeHass();
+    const sensors = [
+      'sensor.co2',
+      { entity: 'sensor.hum', icon: 'mdi:water' },
+      { entity: 'sensor.battery', show_icon: true },
+      { entity: 'sensor.temp', icon: 'mdi:thermometer', show_icon: false },
+    ];
+    const room = resolveRoom(hass, { type: 'x', area: 'living_room', sensors });
+    expect(sensorIcon(room, 'sensor.co2')).toBeUndefined();
+    expect(sensorIcon(room, 'sensor.hum')).toBe('mdi:water');
+    expect(sensorIcon(room, 'sensor.battery')).toBe('');
+    expect(sensorIcon(room, 'sensor.temp')).toBeUndefined();
+    const all = resolveRoom(hass, { type: 'x', area: 'living_room', sensors, sensor_icons: true });
+    expect(sensorIcon(all, 'sensor.co2')).toBe('');
+    expect(sensorIcon(all, 'sensor.temp')).toBeUndefined();
+    // A temperature sensor that is not in the list follows the card.
+    const plain = resolveRoom(hass, { type: 'x', area: 'living_room' });
+    expect(sensorIcon(plain, 'sensor.temp')).toBeUndefined();
+    const icons = resolveRoom(hass, { type: 'x', area: 'living_room', sensor_icons: true });
+    expect(sensorIcon(icons, 'sensor.temp')).toBe('');
+  });
+
+  it('finds a CO2 sensor in the area and takes several sensors of a kind', () => {
+    const hass = makeHass();
+    hass.states['sensor.air'] = entity('sensor.air', '700', {
+      device_class: 'carbon_dioxide',
+      unit_of_measurement: 'ppm',
+    });
+    hass.entities!['sensor.air'] = { entity_id: 'sensor.air', area_id: 'living_room' };
+    const room = resolveRoom(hass, { type: 'x', area: 'living_room' });
+    expect(room.climate.map((c) => c.ids)).toEqual([
+      ['sensor.temp'],
+      ['sensor.hum'],
+      ['sensor.air'],
+    ]);
+    expect(visibleSensorIds(hass, room)).toEqual(['sensor.temp', 'sensor.hum', 'sensor.air']);
+
+    const several = resolveRoom(hass, {
+      type: 'x',
+      area: 'living_room',
+      temperature_sensor: ['sensor.temp', 'sensor.co2'],
+      temperature_aggregate: 'max',
+      co2_sensor: 'sensor.co2',
+    });
+    expect(several.climate).toEqual([
+      { kind: 'temperature', ids: ['sensor.temp', 'sensor.co2'], aggregate: 'max' },
+      { kind: 'humidity', ids: ['sensor.hum'], aggregate: 'avg' },
+      { kind: 'co2', ids: ['sensor.co2'], aggregate: 'avg' },
+    ]);
+  });
+
+  it('combines several sensors into their average, lowest or highest value', () => {
+    const hass = makeHass();
+    const add = (id: string, state: string) => {
+      hass.states[id] = entity(id, state, { friendly_name: id, unit_of_measurement: '°C' });
+    };
+    add('sensor.a', '21.2');
+    add('sensor.b', '20.16');
+    add('sensor.c', 'unavailable');
+    add('sensor.d', 'warm');
+    const ids = ['sensor.a', 'sensor.b', 'sensor.c', 'sensor.d', 'sensor.gone'];
+    const item = (aggregate: 'avg' | 'min' | 'max') => ({ id: 'sensor.a', ids, aggregate });
+    expect(sensorValue(hass, item('avg'))).toBe('20.68 °C');
+    expect(sensorValue(hass, item('min'))).toBe('20.16 °C');
+    expect(sensorValue(hass, item('max'))).toBe('21.2 °C');
+    expect(sensorTitle(hass, item('max'))).toBe(
+      'Highest: sensor.a, sensor.b, sensor.c, sensor.d, sensor.gone',
+    );
+    // Nothing numeric, or nothing available: no value.
+    expect(sensorValue(hass, { ...item('avg'), ids: ['sensor.c', 'sensor.d'] })).toBeUndefined();
+    expect(sensorValue(hass, { ...item('avg'), ids: ['sensor.c', 'sensor.gone'] })).toBeUndefined();
+    // One sensor is shown as it is.
+    expect(sensorValue(hass, { ...item('avg'), ids: ['sensor.d'] })).toBe('warm °C');
+    expect(sensorTitle(hass, { ...item('avg'), ids: ['sensor.a'] })).toBe('sensor.a');
+    // Whole numbers average to a whole number.
+    add('sensor.e', '20');
+    add('sensor.f', '23');
+    expect(sensorValue(hass, { ...item('avg'), ids: ['sensor.e', 'sensor.f'] })).toBe('22 °C');
+  });
+
+  it('puts a group of climate sensors where one of them is listed', () => {
+    const hass = makeHass();
+    const room = resolveRoom(hass, {
+      type: 'x',
+      area: 'living_room',
+      temperature_sensor: ['sensor.temp', 'sensor.battery', 'sensor.gone'],
+      sensors: ['sensor.co2', 'sensor.battery', 'sensor.temp', 'sensor.co2'],
+    });
+    expect(visibleSensors(hass, room)).toEqual([
+      { id: 'sensor.hum', ids: ['sensor.hum'], aggregate: 'avg' },
+      { id: 'sensor.co2', ids: ['sensor.co2'], aggregate: 'avg' },
+      { id: 'sensor.battery', ids: ['sensor.temp', 'sensor.battery'], aggregate: 'avg' },
+    ]);
   });
 
   it('puts temperature and humidity where they are listed in sensors', () => {

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ALERT_PREFIX,
   BUTTON_PREFIX,
+  SENSOR_PREFIX,
   buildSchema,
   fromFormData,
   loadHaForm,
@@ -295,6 +296,101 @@ describe('editor data mapping', () => {
     expect(next.alerts).toEqual([{ entity: 'binary_sensor.a', invert: true }]);
   });
 
+  it('picks several climate sensors and how to combine them', () => {
+    const names = (config: Parameters<typeof buildSchema>[1]) =>
+      (buildSchema(makeHass(), config).find((s) => s.title === 'Sensors')!.schema as Schema[])
+        .map((f) => f.name)
+        .slice(1, 5);
+    expect(names(base)).toEqual(['temperature_sensor', 'humidity_sensor', 'co2_sensor', 'sensors']);
+    expect(names({ ...base, humidity_sensor: ['sensor.a', 'sensor.b'] })).toEqual([
+      'temperature_sensor',
+      'humidity_sensor',
+      'humidity_aggregate',
+      'co2_sensor',
+    ]);
+
+    const config = {
+      ...base,
+      temperature_sensor: 'sensor.a',
+      co2_sensor: ['sensor.c', 'sensor.d'],
+    };
+    const data = toFormData(config);
+    expect(data).toMatchObject({
+      temperature_sensor: ['sensor.a'],
+      co2_sensor: ['sensor.c', 'sensor.d'],
+      co2_aggregate: 'avg',
+    });
+    expect(data.humidity_sensor).toBeUndefined();
+    expect(fromFormData(config, data)).toEqual(config);
+    // Several are kept as a list with a chosen aggregate; one as an id, and
+    // its aggregate goes.
+    expect(
+      fromFormData(config, {
+        ...data,
+        temperature_sensor: ['sensor.a', 'sensor.b'],
+        temperature_aggregate: 'max',
+        co2_sensor: ['sensor.c'],
+        co2_aggregate: 'min',
+      }),
+    ).toEqual({
+      ...base,
+      temperature_sensor: ['sensor.a', 'sensor.b'],
+      temperature_aggregate: 'max',
+      co2_sensor: 'sensor.c',
+    });
+    // A single id from the form and a cleared picker.
+    expect(
+      fromFormData(config, { ...data, temperature_sensor: 'sensor.b', co2_sensor: [] }),
+    ).toEqual({ ...base, temperature_sensor: 'sensor.b' });
+  });
+
+  it('adds a section per sensor to show or change its icon', () => {
+    const config = {
+      ...base,
+      sensors: ['sensor.co2', { entity: 'sensor.hum', icon: 'mdi:water' }],
+    };
+    const section = buildSchema(makeHass(), config).find((s) => s.title === 'Sensors')!;
+    const fields = section.schema as Schema[];
+    expect(fields.map((f) => f.name).slice(-3)).toEqual([
+      'sensor_icons',
+      SENSOR_PREFIX + 'sensor.co2',
+      SENSOR_PREFIX + 'sensor.hum',
+    ]);
+    const co2 = fields.at(-2)!;
+    expect(co2.title).toBe('Sensor 1: CO2');
+    expect((co2.schema as Schema[]).map((f) => f.name)).toEqual(['show_icon', 'icon']);
+
+    const data = toFormData(config);
+    expect(data.sensors).toEqual(['sensor.co2', 'sensor.hum']);
+    expect(data[SENSOR_PREFIX + 'sensor.co2']).toEqual({ show_icon: false, icon: undefined });
+    expect(data[SENSOR_PREFIX + 'sensor.hum']).toEqual({ show_icon: true, icon: 'mdi:water' });
+    expect(toFormData({ ...config, sensor_icons: true })[SENSOR_PREFIX + 'sensor.co2']).toEqual({
+      show_icon: true,
+      icon: undefined,
+    });
+
+    // Unchanged: nothing extra is saved.
+    expect(fromFormData(config, data)).toEqual(config);
+    // Turn on one icon, clear the other's icon, and hide it.
+    const next = fromFormData(config, {
+      ...data,
+      [SENSOR_PREFIX + 'sensor.co2']: { show_icon: true },
+      [SENSOR_PREFIX + 'sensor.hum']: { show_icon: false, icon: '' },
+    });
+    expect(next.sensors).toEqual([{ entity: 'sensor.co2', show_icon: true }, 'sensor.hum']);
+    // With icons on for the card, only a sensor that hides its icon is saved.
+    const all = fromFormData(config, {
+      ...data,
+      sensor_icons: true,
+      [SENSOR_PREFIX + 'sensor.co2']: { show_icon: true },
+      [SENSOR_PREFIX + 'sensor.hum']: { show_icon: false, icon: 'mdi:water' },
+    });
+    expect(all).toMatchObject({
+      sensor_icons: true,
+      sensors: ['sensor.co2', { entity: 'sensor.hum', icon: 'mdi:water', show_icon: false }],
+    });
+  });
+
   it('keeps button settings with their entity when the list is reordered', () => {
     const previous = { ...base, entities: [{ entity: 'light.a', icon: 'mdi:lamp' }, 'light.b'] };
     expect(toFormData(previous)[`${BUTTON_PREFIX}light.b`]).toMatchObject({ show: 'always' });
@@ -344,7 +440,7 @@ describe('room-card-pro-editor', () => {
       computeLabel: (s: { name: string }) => string;
     };
     expect(form.data.area).toBe('living_room');
-    expect(form.computeLabel({ name: 'temperature_sensor' })).toBe('Temperature sensor');
+    expect(form.computeLabel({ name: 'temperature_sensor' })).toBe('Temperature sensors');
     const helper = (form as unknown as { computeHelper: (s: { name: string }) => unknown })
       .computeHelper;
     expect(helper({ name: 'alerts' })).toContain('left to right');
@@ -359,6 +455,8 @@ describe('room-card-pro-editor', () => {
     expect(label({ name: 'severity' }, {}, { path: ['alert__binary_sensor.window'] })).toBe(
       'Severity when on',
     );
+    expect(label({ name: 'show_icon' }, {}, { path: ['sensor__sensor.co2'] })).toBe('Show icon');
+    expect(label({ name: 'sensor_icons' })).toBe('Show an icon before each sensor');
 
     const listener = vi.fn<(ev: Event) => void>();
     editor.addEventListener('config-changed', listener);

@@ -37,6 +37,29 @@ export const ALERT_DEVICE_CLASSES = [
 /** Alert severities, from most to least severe. */
 export const SEVERITIES = ['error', 'warning', 'info', 'none'] as const;
 
+/** How several sensors of one kind become one value. */
+export const AGGREGATES = ['avg', 'min', 'max'] as const;
+
+/**
+ * The room's climate sensors, in the order they show: each has its own
+ * config keys and the device class the card looks for in the area.
+ */
+export const CLIMATE_SENSORS = [
+  {
+    kind: 'temperature',
+    key: 'temperature_sensor',
+    aggregateKey: 'temperature_aggregate',
+    deviceClass: 'temperature',
+  },
+  {
+    kind: 'humidity',
+    key: 'humidity_sensor',
+    aggregateKey: 'humidity_aggregate',
+    deviceClass: 'humidity',
+  },
+  { kind: 'co2', key: 'co2_sensor', aggregateKey: 'co2_aggregate', deviceClass: 'carbon_dioxide' },
+] as const;
+
 /** When an alert or button shows: always (dimmed while off), only while on, or only while off. */
 export const SHOW_OPTIONS = ['always', 'active', 'inactive'] as const;
 

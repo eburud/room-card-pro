@@ -4,15 +4,18 @@
     "entity_not_found": "Entity not found: {entity}",
     "no_area": "Area not found: {area}",
     "alert": "Alert",
-    "group_count": "{on} of {total}"
+    "group_count": "{on} of {total}",
+    "aggregate_avg": "Average",
+    "aggregate_min": "Lowest",
+    "aggregate_max": "Highest"
   },
   "editor": {
     "area": "Area",
     "name": "Name",
     "icon": "Icon",
     "color": "Accent color",
-    "temperature_sensor": "Temperature sensor",
-    "humidity_sensor": "Humidity sensor",
+    "temperature_sensor": "Temperature sensors",
+    "humidity_sensor": "Humidity sensors",
     "sensors": "Extra sensors",
     "entities": "Devices",
     "alerts": "Alerts",
@@ -26,11 +29,15 @@
     "section_appearance": "Appearance",
     "section_interactions": "Interactions",
     "helper": {
-      "sensors": "Drag to change the order. Temperature and humidity come first, unless you add them here too: then they take that place.",
+      "sensors": "Drag to change the order. Temperature, humidity and CO₂ come first, unless you add them here too: then they take that place. Open a sensor below to show or change its icon.",
       "entities": "Up to four buttons, from top to bottom. Drag to change the order. Buttons shown only while on or only while off come first, above those shown always; with too many, the last ones shown always are hidden. Open a button below to set its name, icon, color, when it shows and its actions. Use \"Group with\" in a section to make one button for several devices.",
       "alerts": "Up to six icons around the room icon, from left to right. Drag to change the order. Alerts shown only while on or only while off come first, before those shown always; with too many, the last ones shown always are hidden. Open an alert below to set its severity, when it shows, its name, icon and action. Use \"Group with\" in a section to make one icon for several sensors or locks.",
       "invert": "Highlighted while off and dimmed while on. \"Only while on\" then means while highlighted.",
-      "group": "Pick more entities to show together with this one as one icon. It is on while any of them is on. Clear to show this one alone."
+      "group": "Pick more entities to show together with this one as one icon. It is on while any of them is on. Clear to show this one alone.",
+      "show_icon": "On by default when the card shows sensor icons or you pick an icon.",
+      "temperature_sensor": "Pick more than one to show their average, lowest or highest value.",
+      "humidity_sensor": "Pick more than one to show their average, lowest or highest value.",
+      "co2_sensor": "Pick more than one to show their average, lowest or highest value."
     },
     "button_title": "Button {n}: {name}",
     "button_name": "Name",
@@ -49,7 +56,7 @@
     "severity_warning": "Warning: orange",
     "severity_info": "Information: blue",
     "auto_devices": "Add devices from the area",
-    "auto_sensors": "Add temperature and humidity sensors from the area",
+    "auto_sensors": "Add temperature, humidity and CO₂ sensors from the area",
     "auto_alerts": "Add alerts from the area",
     "severity_none": "None: the icon's own color",
     "alert_show": "Show",
@@ -61,17 +68,30 @@
     "alert_invert": "Invert",
     "button_group": "Group with",
     "alert_group": "Group with",
-    "group_count": "{count} entities"
+    "group_count": "{count} entities",
+    "sensor_icons": "Show an icon before each sensor",
+    "sensor_title": "Sensor {n}: {name}",
+    "sensor_show_icon": "Show icon",
+    "sensor_icon": "Icon",
+    "co2_sensor": "CO₂ sensors",
+    "temperature_aggregate": "Temperature shown",
+    "humidity_aggregate": "Humidity shown",
+    "co2_aggregate": "CO₂ shown",
+    "aggregate_avg": "Average",
+    "aggregate_min": "Lowest",
+    "aggregate_max": "Highest"
   },
   "error": {
     "invalid_config": "Invalid configuration",
     "missing_target": "Set at least one of 'area', 'name' or 'entities'",
-    "invalid_entity": "'{key}' is not a valid entity id",
+    "invalid_entity": "'{key}' must be an entity id or a list of entity ids",
     "not_a_list": "'{key}' must be a list",
     "invalid_list_item": "'{key}[{i}]' is not a valid entity id",
     "invalid_show": "'{key}[{i}].show' must be always, active or inactive",
     "invalid_invert": "'{key}[{i}].invert' must be true or false",
     "invalid_group": "'{key}[{i}].group' must be a list of entity ids, without 'entity'",
-    "invalid_severity": "'alerts[{i}].severity' must be error, warning, info or none"
+    "invalid_severity": "'alerts[{i}].severity' must be error, warning, info or none",
+    "invalid_show_icon": "'sensors[{i}].show_icon' must be true or false",
+    "invalid_aggregate": "'{key}' must be avg, min or max"
   }
 }

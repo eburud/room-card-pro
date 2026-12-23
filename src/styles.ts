@@ -101,6 +101,12 @@ export const cardStyles = css`
     opacity: 0.6;
   }
 
+  .sensor-icon {
+    --mdc-icon-size: 1.3em;
+    margin-right: 2px;
+    vertical-align: -0.3em;
+  }
+
   .sensor.unavailable {
     opacity: 0.6;
   }

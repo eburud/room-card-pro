@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { fireEvent } from './actions';
-import { EDITOR_TAG, SHOW_OPTIONS } from './const';
+import { AGGREGATES, CLIMATE_SENSORS, EDITOR_TAG, SHOW_OPTIONS } from './const';
 import {
   AUTO_KEYS,
   autoEnabled,
@@ -10,6 +10,7 @@ import {
   memberIds,
   mergeEntityList,
   normalizeEntity,
+  sensorList,
 } from './helpers';
 import { localize } from './localize/localize';
 import type { EntityConfig, EntityConfigLike, HomeAssistant, RoomCardConfig } from './types';
@@ -42,11 +43,24 @@ const ALERT_KEYS: readonly (keyof EntityConfig)[] = [
   'tap_action',
 ];
 
+/** Form key of a sensor's settings section. */
+export const SENSOR_PREFIX = 'sensor__';
+const SENSOR_KEYS: readonly (keyof EntityConfig)[] = ['show_icon', 'icon'];
+
 /** Per-item sections: the list they belong to, their form prefix and fields. */
 const ITEM_SECTIONS = [
   { list: 'entities', prefix: BUTTON_PREFIX, keys: BUTTON_KEYS },
   { list: 'alerts', prefix: ALERT_PREFIX, keys: ALERT_KEYS },
+  { list: 'sensors', prefix: SENSOR_PREFIX, keys: SENSOR_KEYS },
 ] as const;
+
+/**
+ * Whether a sensor shows its icon when its own `show_icon` is not set: when
+ * it has its own icon, or the card shows sensor icons.
+ */
+function sensorIconDefault(conf: EntityConfig, sensorIcons: unknown): boolean {
+  return conf.icon !== undefined || sensorIcons === true;
+}
 
 /** The "Show" dropdown of an alert or button section. */
 function showSchema(hass: HomeAssistant | undefined): Schema {
@@ -168,11 +182,56 @@ function buttonSchema(hass: HomeAssistant | undefined, conf: EntityConfig, index
   };
 }
 
+/**
+ * The pickers for temperature, humidity and CO₂. Each takes one sensor or
+ * several; with several, a dropdown picks how they become one value.
+ */
+function climateSchema(hass: HomeAssistant | undefined, config?: RoomCardConfig): Schema[] {
+  return CLIMATE_SENSORS.flatMap(({ key, aggregateKey, deviceClass }) => {
+    const picker: Schema = {
+      name: key,
+      selector: {
+        entity: { multiple: true, filter: { domain: 'sensor', device_class: deviceClass } },
+      },
+    };
+    if (sensorList(config?.[key]).length < 2) return [picker];
+    const aggregate: Schema = {
+      name: aggregateKey,
+      selector: {
+        select: {
+          mode: 'dropdown',
+          options: AGGREGATES.map((value) => ({
+            value,
+            label: localize(hass, `editor.aggregate_${value}`),
+          })),
+        },
+      },
+    };
+    return [picker, aggregate];
+  });
+}
+
+/** A collapsible section with one sensor's own settings. */
+function sensorSchema(hass: HomeAssistant | undefined, conf: EntityConfig, index: number): Schema {
+  const name = sectionName(hass, conf);
+  return {
+    type: 'expandable',
+    name: `${SENSOR_PREFIX}${conf.entity}`,
+    title: localize(hass, 'editor.sensor_title', { n: index + 1, name }),
+    icon: 'mdi:gauge',
+    schema: [
+      { name: 'show_icon', selector: { boolean: {} } },
+      { name: 'icon', selector: { icon: {} } },
+    ],
+  };
+}
+
 export function buildSchema(hass?: HomeAssistant, config?: RoomCardConfig): Schema[] {
   const t = (key: string): string => localize(hass, `editor.${key}`);
   const items = (list: EntityConfigLike[] | undefined) => (list ?? []).map(normalizeEntity);
   const buttons = items(config?.entities).map((conf, i) => buttonSchema(hass, conf, i));
   const alerts = items(config?.alerts).map((conf, i) => alertSchema(hass, conf, i));
+  const sensors = items(config?.sensors).map((conf, i) => sensorSchema(hass, conf, i));
   return [
     { name: 'area', selector: { area: {} } },
     {
@@ -191,18 +250,13 @@ export function buildSchema(hass?: HomeAssistant, config?: RoomCardConfig): Sche
       icon: 'mdi:thermometer',
       schema: [
         { name: 'auto_sensors', selector: { boolean: {} } },
-        {
-          name: 'temperature_sensor',
-          selector: { entity: { filter: { domain: 'sensor', device_class: 'temperature' } } },
-        },
-        {
-          name: 'humidity_sensor',
-          selector: { entity: { filter: { domain: 'sensor', device_class: 'humidity' } } },
-        },
+        ...climateSchema(hass, config),
         {
           name: 'sensors',
           selector: { entity: { multiple: true, reorder: true, filter: { domain: 'sensor' } } },
         },
+        { name: 'sensor_icons', selector: { boolean: {} } },
+        ...sensors,
       ],
     },
     {
@@ -274,19 +328,30 @@ export function toFormData(config: RoomCardConfig): Record<string, unknown> {
       (config[list] ?? []).map((item) => {
         const conf = normalizeEntity(item);
         const settings: Record<string, unknown> = Object.fromEntries(keys.map((k) => [k, conf[k]]));
-        settings.show ??= 'always';
-        settings.invert ??= false;
-        settings.group = memberIds(conf).slice(1);
+        if (list === 'sensors') {
+          settings.show_icon ??= sensorIconDefault(conf, config.sensor_icons);
+        } else {
+          settings.show ??= 'always';
+          settings.invert ??= false;
+          settings.group = memberIds(conf).slice(1);
+        }
         if (list === 'alerts') settings.severity ??= 'auto';
         return [`${prefix}${conf.entity}`, settings];
       }),
     ),
   );
   const auto = Object.fromEntries(AUTO_KEYS.map((key) => [key, autoEnabled(config, key)]));
+  const climate = Object.fromEntries(
+    CLIMATE_SENSORS.flatMap(({ key, aggregateKey }): [string, unknown][] => [
+      [key, config[key] === undefined ? undefined : sensorList(config[key])],
+      [aggregateKey, config[aggregateKey] ?? 'avg'],
+    ]),
+  );
   return {
     highlight_active: true,
     ...config,
     ...auto,
+    ...climate,
     entities: entityIdList(config.entities),
     alerts: entityIdList(config.alerts),
     sensors: entityIdList(config.sensors),
@@ -302,15 +367,24 @@ const SECTION_DEFAULTS: Record<string, unknown> = {
   invert: false,
 };
 
-/** Applies a section to its entity, dropping cleared and default values. */
+/**
+ * Applies a section to its entity, dropping cleared and default values. A
+ * sensor's `show_icon` is dropped when it matches what the sensor would do
+ * without it.
+ */
 function applySection(
   item: EntityConfigLike,
   keys: readonly string[],
   settings: unknown,
+  sensorIcons: unknown,
 ): EntityConfigLike {
   if (!settings || typeof settings !== 'object') return item;
   const form = settings as Record<string, unknown>;
   const { entity, ...rest } = normalizeEntity(item);
+  const iconDefault = sensorIconDefault(
+    { entity, icon: typeof form.icon === 'string' && form.icon ? form.icon : undefined },
+    sensorIcons,
+  );
   // Keep the entity's other options; take this section's keys (and the
   // group, which "Group with" sets) from the form.
   const conf: Record<string, unknown> = Object.fromEntries(
@@ -318,7 +392,8 @@ function applySection(
   );
   for (const key of keys) {
     const val = form[key];
-    if (val !== undefined && val !== '' && SECTION_DEFAULTS[key] !== val) conf[key] = val;
+    const fallback = key === 'show_icon' ? iconDefault : SECTION_DEFAULTS[key];
+    if (val !== undefined && val !== '' && fallback !== val) conf[key] = val;
   }
   // "Group with": the item's own entity first, then the others once each.
   const picked = Array.isArray(form.group) ? (form.group as unknown[]) : [];
@@ -332,6 +407,10 @@ function applySection(
 }
 
 const DEFAULTS: Record<string, unknown> = {
+  sensor_icons: false,
+  temperature_aggregate: 'avg',
+  humidity_aggregate: 'avg',
+  co2_aggregate: 'avg',
   auto_devices: true,
   auto_sensors: true,
   auto_alerts: true,
@@ -344,13 +423,26 @@ export function fromFormData(
   value: Record<string, unknown>,
 ): RoomCardConfig {
   const next: Record<string, unknown> = { ...value, type: previous.type };
+  // One climate sensor is saved as an id, several as a list. How they are
+  // combined only matters, and is only kept, with several.
+  for (const { key, aggregateKey } of CLIMATE_SENSORS) {
+    const picked: unknown = value[key];
+    const ids = Array.isArray(picked) ? (picked as string[]) : sensorList(picked as string);
+    next[key] = ids.length > 1 ? ids : ids[0];
+    if (ids.length < 2) next[aggregateKey] = undefined;
+  }
   for (const key of LIST_KEYS) {
     next[key] = mergeEntityList(previous[key], value[key] as string[] | undefined);
   }
   for (const { list, prefix, keys } of ITEM_SECTIONS) {
     const items = next[list] as EntityConfigLike[] | undefined;
     next[list] = items?.map((item) =>
-      applySection(item, keys, value[`${prefix}${normalizeEntity(item).entity}`]),
+      applySection(
+        item,
+        keys,
+        value[`${prefix}${normalizeEntity(item).entity}`],
+        value.sensor_icons,
+      ),
     );
   }
   const isSection = (key: string) => ITEM_SECTIONS.some((s) => key.startsWith(s.prefix));
@@ -400,7 +492,9 @@ export class RoomCardProEditor extends LitElement {
       ? 'button_'
       : path.some((p) => p.startsWith(ALERT_PREFIX))
         ? 'alert_'
-        : '';
+        : path.some((p) => p.startsWith(SENSOR_PREFIX))
+          ? 'sensor_'
+          : '';
     return localize(this.hass, `editor.${scope}${schema.name}`);
   };
 

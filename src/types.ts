@@ -82,12 +82,37 @@ export interface EntityConfig {
    * on. `show` follows the look, so `active` means while highlighted.
    */
   invert?: boolean;
+  /**
+   * Sensors only: show the sensor's icon before its value. Defaults to the
+   * card's `sensor_icons`, or on when `icon` is set.
+   */
+  show_icon?: boolean;
   tap_action?: ActionConfig;
   hold_action?: ActionConfig;
   double_tap_action?: ActionConfig;
 }
 
 export type AlertSeverity = 'error' | 'warning' | 'info' | 'none';
+
+export type Aggregate = 'avg' | 'min' | 'max';
+
+/** The room's temperature, humidity or CO₂: one or more sensors. */
+export interface ClimateSensor {
+  kind: 'temperature' | 'humidity' | 'co2';
+  /** At least one sensor. */
+  ids: [string, ...string[]];
+  aggregate: Aggregate;
+}
+
+/**
+ * One value in the sensor line. `id` is the entity whose options (such as
+ * its icon) apply; `ids` are the sensors combined into the value.
+ */
+export interface SensorItem {
+  id: string;
+  ids: string[];
+  aggregate: Aggregate;
+}
 
 /** An item as written in the config: `entity` may be left out when `group` is set. */
 export type EntityItem = Omit<EntityConfig, 'entity'> & { entity?: string };
@@ -100,14 +125,22 @@ export interface RoomCardConfig {
   name?: string;
   icon?: string;
   color?: string;
-  temperature_sensor?: string;
-  humidity_sensor?: string;
+  /** One sensor, or several combined into one value by `temperature_aggregate`. */
+  temperature_sensor?: string | string[];
+  humidity_sensor?: string | string[];
+  co2_sensor?: string | string[];
+  /** How several sensors of a kind become one value: `avg` (default), `min` or `max`. */
+  temperature_aggregate?: Aggregate;
+  humidity_aggregate?: Aggregate;
+  co2_aggregate?: Aggregate;
   sensors?: EntityConfigLike[];
+  /** Show an icon before each sensor's value. */
+  sensor_icons?: boolean;
   entities?: EntityConfigLike[];
   alerts?: EntityConfigLike[];
   /** Add devices from the area when `entities` is not set. */
   auto_devices?: boolean;
-  /** Add the area's temperature and humidity sensors when not set. */
+  /** Add the area's temperature, humidity and CO₂ sensors when not set. */
   auto_sensors?: boolean;
   /** Add the area's alert sensors when `alerts` is not set. */
   auto_alerts?: boolean;
@@ -121,9 +154,11 @@ export interface RoomCardConfig {
 export interface ResolvedRoom {
   name: string;
   icon: string;
-  temperature?: string;
-  humidity?: string;
+  /** Temperature, humidity and CO₂, those that are set, in that order. */
+  climate: ClimateSensor[];
   sensors: EntityConfig[];
+  /** The card's `sensor_icons`. */
+  sensorIcons: boolean;
   entities: EntityConfig[];
   alerts: EntityConfig[];
 }
