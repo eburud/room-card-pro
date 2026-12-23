@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.18] - 2026-12-23
+
 ### Changed
 
 - A sensor that shows an icon has a gap before it instead of the `|`
