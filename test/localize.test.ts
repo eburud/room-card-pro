@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { languageOf, localize } from '../src/localize/localize';
 import da from '../src/localize/languages/da.json';
+import de from '../src/localize/languages/de.json';
 import en from '../src/localize/languages/en.json';
+import es from '../src/localize/languages/es.json';
+import fr from '../src/localize/languages/fr.json';
 import nb from '../src/localize/languages/nb.json';
+import nl from '../src/localize/languages/nl.json';
 import sv from '../src/localize/languages/sv.json';
 import { makeHass } from './fixtures';
 
@@ -40,6 +44,10 @@ describe('localize', () => {
     ['nb', nb],
     ['sv', sv],
     ['da', da],
+    ['de', de],
+    ['fr', fr],
+    ['es', es],
+    ['nl', nl],
   ])('%s has every English key', (_lang, dict) => {
     expect(keys(dict).sort()).toEqual(keys(en).sort());
   });
@@ -53,5 +61,16 @@ describe('localize', () => {
       localize(makeHass({ locale: { language: 'da' } }), 'card.no_area', { area: 'loft' }),
     ).toBe('Området blev ikke fundet: loft');
     expect(localize(makeHass({ locale: { language: 'da-DK' } }), 'card.alert')).toBe('Alarm');
+  });
+
+  it.each([
+    ['de-DE', 'Warnung', 'Bereich nicht gefunden: loft'],
+    ['fr-FR', 'Alerte', 'Pièce introuvable : loft'],
+    ['es-ES', 'Alerta', 'Área no encontrada: loft'],
+    ['nl-NL', 'Melding', 'Ruimte niet gevonden: loft'],
+  ])('translates %s', (language, alert, noArea) => {
+    const hass = makeHass({ locale: { language } });
+    expect(localize(hass, 'card.alert')).toBe(alert);
+    expect(localize(hass, 'card.no_area', { area: 'loft' })).toBe(noArea);
   });
 });

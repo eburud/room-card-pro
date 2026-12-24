@@ -43,7 +43,8 @@ room's devices.
 - **Fast.** The card only redraws when one of its own entities changes.
 - **Works in sections and masonry dashboards**, with keyboard and screen-reader
   support, and respects reduced-motion settings.
-- **Translated** into English, Norwegian (Bokmål), Swedish and Danish.
+- **Translated** into English, Norwegian (Bokmål), Swedish, Danish, German, French, Spanish
+  and Dutch.
 
 <!-- ha-marketplace:exclude-start -->
 

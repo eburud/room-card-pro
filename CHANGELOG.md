@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- German, French, Spanish and Dutch translations.
+
 ## [1.0.19] - 2026-12-24
 
 ### Added

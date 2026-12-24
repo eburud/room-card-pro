@@ -1,14 +1,18 @@
 import type { HomeAssistant } from '../types';
 import da from './languages/da.json';
+import de from './languages/de.json';
 import en from './languages/en.json';
+import es from './languages/es.json';
+import fr from './languages/fr.json';
 import nb from './languages/nb.json';
+import nl from './languages/nl.json';
 import sv from './languages/sv.json';
 
 interface Dict {
   [key: string]: string | Dict;
 }
 
-const LANGUAGES: Record<string, Dict> = { en, nb, no: nb, nn: nb, sv, da };
+const LANGUAGES: Record<string, Dict> = { en, nb, no: nb, nn: nb, sv, da, de, fr, es, nl };
 
 function lookup(dict: Dict, key: string): string | undefined {
   let node: string | Dict | undefined = dict;
