@@ -157,7 +157,7 @@ describe('editor data mapping', () => {
     expect(cleared.entities).toEqual([{ entity: 'light.a', unknown_option: 1 }, 'light.b']);
   });
 
-  it('adds a When on section per alert and saves only what is not automatic', () => {
+  it('shows color, pulse and icon when on in each alert section, saving only what is not automatic', () => {
     const config = {
       ...base,
       alerts: [
@@ -169,16 +169,26 @@ describe('editor data mapping', () => {
       .schema as Schema[];
     const sections = devices.filter((s) => (s.name as string).startsWith(ALERT_PREFIX));
     expect(sections.map((s) => s.title)).toEqual(['Alert 1: Window', 'Alert 2: Motion']);
-    const active = (at(sections, 0).schema as Schema[]).find((f) => f.name === 'active')!;
-    expect(active.title).toBe('When on');
-    const fields = active.schema as {
+    const fields = at(sections, 0).schema as {
       name: string;
-      selector: {
+      selector?: {
         select?: { custom_value?: boolean; options: { value: string; label: string }[] };
       };
     }[];
-    expect(fields.map((f) => f.name)).toEqual(['icon', 'color', 'pulse']);
-    const color = at(fields, 1).selector.select!;
+    // Every field sits directly in the section, with no nested section.
+    expect(fields.map((f) => f.name)).toEqual([
+      'group',
+      'active_color',
+      'active_pulse',
+      'active_icon',
+      'show',
+      'invert',
+      '',
+      'tap_action',
+      'hold_action',
+      'double_tap_action',
+    ]);
+    const color = at(fields, 1).selector!.select!;
     expect(color.custom_value).toBe(true);
     expect(color.options.slice(0, 4)).toEqual([
       {
@@ -189,7 +199,7 @@ describe('editor data mapping', () => {
       { value: 'state', label: "The icon's own color" },
       { value: 'red', label: 'Red' },
     ]);
-    expect(at(fields, 2).selector.select!.options.map((o) => o.value)).toEqual([
+    expect(at(fields, 2).selector!.select!.options.map((o) => o.value)).toEqual([
       'auto',
       'on',
       'off',
@@ -197,24 +207,23 @@ describe('editor data mapping', () => {
 
     const data = toFormData(config);
     expect(data[`${ALERT_PREFIX}binary_sensor.window`]).toMatchObject({
-      active: { icon: undefined, color: 'auto', pulse: 'auto' },
+      active_icon: undefined,
+      active_color: 'auto',
+      active_pulse: 'auto',
       show: 'always',
     });
-    expect(
+    expect(data[`${ALERT_PREFIX}binary_sensor.window`]).not.toHaveProperty('active');
+    const pulse = (value: boolean) =>
       toFormData({
         ...base,
-        alerts: [{ entity: 'binary_sensor.window', active: { pulse: true } }],
-      })[`${ALERT_PREFIX}binary_sensor.window`],
-    ).toMatchObject({ active: { pulse: 'on' } });
-    expect(
-      toFormData({
-        ...base,
-        alerts: [{ entity: 'binary_sensor.window', active: { pulse: false } }],
-      })[`${ALERT_PREFIX}binary_sensor.window`],
-    ).toMatchObject({ active: { pulse: 'off' } });
-    // A deprecated severity shows as its When on settings.
+        alerts: [{ entity: 'binary_sensor.window', active: { pulse: value } }],
+      })[`${ALERT_PREFIX}binary_sensor.window`];
+    expect(pulse(true)).toMatchObject({ active_pulse: 'on' });
+    expect(pulse(false)).toMatchObject({ active_pulse: 'off' });
+    // A deprecated severity shows as its color.
     expect(data[`${ALERT_PREFIX}binary_sensor.motion`]).toMatchObject({
-      active: { color: 'blue', pulse: 'auto' },
+      active_color: 'blue',
+      active_pulse: 'auto',
     });
     // Saving unchanged turns the severity into active.
     expect(fromFormData(config, data).alerts).toEqual([
@@ -224,11 +233,16 @@ describe('editor data mapping', () => {
     const next = fromFormData(config, {
       ...data,
       [`${ALERT_PREFIX}binary_sensor.window`]: {
-        active: { icon: 'mdi:window-open', color: 'card', pulse: 'on' },
+        active_icon: 'mdi:window-open',
+        active_color: 'card',
+        active_pulse: 'on',
         show: 'active',
+        hold_action: { action: 'more-info' },
       },
       [`${ALERT_PREFIX}binary_sensor.motion`]: {
-        active: { icon: '', color: 'auto', pulse: 'auto' },
+        active_icon: '',
+        active_color: 'auto',
+        active_pulse: 'auto',
         show: 'always',
       },
     });
@@ -237,13 +251,14 @@ describe('editor data mapping', () => {
         entity: 'binary_sensor.window',
         active: { icon: 'mdi:window-open', color: 'card', pulse: true },
         show: 'active',
+        hold_action: { action: 'more-info' },
       },
       'binary_sensor.motion',
     ]);
-    // Don't pulse, a typed CSS color, and a section without When on.
+    // Don't pulse, a typed CSS color, and a section without the fields.
     const typed = fromFormData(config, {
       ...data,
-      [`${ALERT_PREFIX}binary_sensor.window`]: { active: { color: '#ff0000', pulse: 'off' } },
+      [`${ALERT_PREFIX}binary_sensor.window`]: { active_color: '#ff0000', active_pulse: 'off' },
       [`${ALERT_PREFIX}binary_sensor.motion`]: { show: 'always' },
     });
     expect(typed.alerts).toEqual([
@@ -507,9 +522,12 @@ describe('room-card-pro-editor', () => {
     ) => string;
     expect(label({ name: 'color' })).toBe('Accent color');
     expect(label({ name: 'color' }, {}, { path: ['button__light.ceiling'] })).toBe('Color when on');
-    const whenOn = { path: ['alert__binary_sensor.window', 'active'] };
-    expect(label({ name: 'color' }, {}, whenOn)).toBe('Color when on');
-    expect(label({ name: 'pulse' }, {}, whenOn)).toBe('Pulse');
+    const alert = { path: ['alert__binary_sensor.window'] };
+    expect(label({ name: 'active_color' }, {}, alert)).toBe('Color when on');
+    expect(label({ name: 'active_pulse' }, {}, alert)).toBe('Pulse');
+    expect(label({ name: 'active_icon' }, {}, alert)).toBe('Icon when on');
+    expect(label({ name: 'hold_action' }, {}, alert)).toBe('Hold action');
+    expect(helper({ name: 'active_color' })).toBe('Pick a color, or type any CSS color.');
     expect(label({ name: 'show' }, {}, { path: ['alert__binary_sensor.window'] })).toBe('Show');
     expect(label({ name: 'show_icon' }, {}, { path: ['sensor__sensor.co2'] })).toBe('Show icon');
     expect(label({ name: 'sensor_icons' })).toBe('Show an icon before each sensor');

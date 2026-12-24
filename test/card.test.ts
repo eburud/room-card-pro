@@ -590,6 +590,28 @@ describe('room-card-pro', () => {
     expect(actionOf(listener).action).toBe('hold');
   });
 
+  it('runs an alert hold action', async () => {
+    vi.useFakeTimers();
+    const card = await mount({
+      name: 'Den',
+      alerts: [{ entity: 'binary_sensor.window', hold_action: { action: 'more-info' } }],
+    });
+    const listener = listen();
+    card.addEventListener('hass-action', listener);
+    const alert = $(card, '.alert')!;
+    alert.dispatchEvent(new Event('pointerdown'));
+    vi.advanceTimersByTime(600);
+    alert.click();
+    expect(listener).toHaveBeenCalledOnce();
+    expect(actionOf(listener).action).toBe('hold');
+    // A press that leaves the alert is no hold.
+    alert.dispatchEvent(new Event('pointerdown'));
+    alert.dispatchEvent(new Event('pointerleave'));
+    vi.advanceTimersByTime(600);
+    alert.click();
+    expect(actionOf(listener, 1).action).toBe('tap');
+  });
+
   it('opens alert more-info on click', async () => {
     const card = await mount({ area: 'living_room' });
     const listener = listen();

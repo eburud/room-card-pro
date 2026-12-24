@@ -37,7 +37,8 @@
       "show_icon": "Til som standard, når kortet viser sensorikoner, eller du vælger et ikon.",
       "temperature_sensor": "Vælg mere end én for at vise gennemsnittet, den laveste eller den højeste værdi.",
       "humidity_sensor": "Vælg mere end én for at vise gennemsnittet, den laveste eller den højeste værdi.",
-      "co2_sensor": "Vælg mere end én for at vise gennemsnittet, den laveste eller den højeste værdi."
+      "co2_sensor": "Vælg mere end én for at vise gennemsnittet, den laveste eller den højeste værdi.",
+      "active_color": "Vælg en farve, eller skriv en vilkårlig CSS-farve."
     },
     "button_title": "Knap {n}: {name}",
     "button_name": "Navn",
@@ -74,10 +75,6 @@
     "aggregate_avg": "Gennemsnit",
     "aggregate_min": "Laveste",
     "aggregate_max": "Højeste",
-    "alert_active": "Når tændt",
-    "active_icon": "Ikon når tændt",
-    "active_color": "Farve når tændt",
-    "active_pulse": "Puls",
     "color_auto": "Automatisk: rød for lækage, røg, gas og fastlåste låse, ellers kortets farve",
     "color_card": "Kortets accentfarve",
     "color_state": "Ikonets egen farve",
@@ -98,7 +95,12 @@
     "color_orange": "Orange",
     "color_deep-orange": "Dyb orange",
     "color_brown": "Brun",
-    "color_grey": "Grå"
+    "color_grey": "Grå",
+    "alert_active_icon": "Ikon når tændt",
+    "alert_active_color": "Farve når tændt",
+    "alert_active_pulse": "Puls",
+    "alert_hold_action": "Hold-handling",
+    "alert_double_tap_action": "Dobbelttryk-handling"
   },
   "error": {
     "invalid_config": "Ugyldig konfiguration",

@@ -217,20 +217,20 @@ The `area` option needs the area ID, not its name. You can find it in the area's
 
 #### Entity object
 
-| Option              | Type             | Default                                      | Description                                                                                                                                                  |
-| ------------------- | ---------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `entity`            | string           | **required**, unless `group` is set          | Entity ID.                                                                                                                                                   |
-| `group`             | list             |                                              | Several entity IDs shown as one alert or button, in place of `entity`. See [Groups](#groups).                                                                |
-| `name`              | string           | Friendly name                                | Button tooltip and screen-reader label.                                                                                                                      |
-| `icon`              | string           | State icon                                   | Icon of the button, alert or sensor.                                                                                                                         |
-| `color`             | string           | State color of the domain                    | Button color while on: a Home Assistant color name or any CSS color.                                                                                         |
-| `active`            | object           | Automatic                                    | Alerts only: `icon`, `color` and `pulse` while the alert is on. See [When an alert is on](#when-an-alert-is-on).                                             |
-| `show`              | string           | `always`                                     | `active` shows the button only while the device is on, `inactive` only while it is off. See [When an alert or button shows](#when-an-alert-or-button-shows). |
-| `invert`            | boolean          | `false`                                      | Highlights the button while the device is off and dims it while on. See [Invert](#invert).                                                                   |
-| `show_icon`         | boolean          | `sensor_icons`, or `true` when `icon` is set | Sensors only: show the sensor's icon before its value. See [Sensor icons](#sensor-icons).                                                                    |
-| `tap_action`        | [action][action] | `toggle`, or `more-info` if not toggleable   | Action on tap.                                                                                                                                               |
-| `hold_action`       | [action][action] | `more-info`                                  | Action on hold.                                                                                                                                              |
-| `double_tap_action` | [action][action] | `none`                                       | Action on double-tap.                                                                                                                                        |
+| Option              | Type             | Default                                                              | Description                                                                                                                                                  |
+| ------------------- | ---------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `entity`            | string           | **required**, unless `group` is set                                  | Entity ID.                                                                                                                                                   |
+| `group`             | list             |                                                                      | Several entity IDs shown as one alert or button, in place of `entity`. See [Groups](#groups).                                                                |
+| `name`              | string           | Friendly name                                                        | Button tooltip and screen-reader label.                                                                                                                      |
+| `icon`              | string           | State icon                                                           | Icon of the button, alert or sensor.                                                                                                                         |
+| `color`             | string           | State color of the domain                                            | Button color while on: a Home Assistant color name or any CSS color.                                                                                         |
+| `active`            | object           | Automatic                                                            | Alerts only: `icon`, `color` and `pulse` while the alert is on. See [When an alert is on](#when-an-alert-is-on).                                             |
+| `show`              | string           | `always`                                                             | `active` shows the button only while the device is on, `inactive` only while it is off. See [When an alert or button shows](#when-an-alert-or-button-shows). |
+| `invert`            | boolean          | `false`                                                              | Highlights the button while the device is off and dims it while on. See [Invert](#invert).                                                                   |
+| `show_icon`         | boolean          | `sensor_icons`, or `true` when `icon` is set                         | Sensors only: show the sensor's icon before its value. See [Sensor icons](#sensor-icons).                                                                    |
+| `tap_action`        | [action][action] | `toggle`, or `more-info` if not toggleable; `more-info` for an alert | Action on tap.                                                                                                                                               |
+| `hold_action`       | [action][action] | `more-info`; `none` for an alert                                     | Action on hold.                                                                                                                                              |
+| `double_tap_action` | [action][action] | `none`                                                               | Action on double-tap.                                                                                                                                        |
 
 #### When an alert is on
 
@@ -257,9 +257,10 @@ Unset settings are automatic: leak, smoke, gas, carbon monoxide, problem and
 safety sensors and jammed locks are red and pulse, and other alerts take the
 card's color. The pulse stops if the device asks for reduced motion.
 
-In the visual editor, open an alert's section and then **When on**. The color
-list has the card's color, the icon's own color and the Home Assistant colors,
-and you can type any CSS color.
+In the visual editor, open an alert's section: **Color when on**, **Pulse**
+and **Icon when on** come right after **Group with**. The color list has the
+card's color, the icon's own color and the Home Assistant colors, and you can
+type any CSS color.
 
 `severity` from earlier versions still works: `error` is red and pulses,
 `warning` orange, `info` blue and `none` the icon's own color. `active` wins

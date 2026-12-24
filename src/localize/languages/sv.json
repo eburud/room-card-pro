@@ -37,7 +37,8 @@
       "show_icon": "På som standard när kortet visar sensorikoner eller du väljer en ikon.",
       "temperature_sensor": "Välj fler än en för att visa medelvärdet, lägsta eller högsta värdet.",
       "humidity_sensor": "Välj fler än en för att visa medelvärdet, lägsta eller högsta värdet.",
-      "co2_sensor": "Välj fler än en för att visa medelvärdet, lägsta eller högsta värdet."
+      "co2_sensor": "Välj fler än en för att visa medelvärdet, lägsta eller högsta värdet.",
+      "active_color": "Välj en färg, eller skriv valfri CSS-färg."
     },
     "button_title": "Knapp {n}: {name}",
     "button_name": "Namn",
@@ -74,10 +75,6 @@
     "aggregate_avg": "Medelvärde",
     "aggregate_min": "Lägsta",
     "aggregate_max": "Högsta",
-    "alert_active": "När på",
-    "active_icon": "Ikon när på",
-    "active_color": "Färg när på",
-    "active_pulse": "Puls",
     "color_auto": "Automatiskt: röd för läckage, rök, gas och fastnade lås, annars kortets färg",
     "color_card": "Kortets accentfärg",
     "color_state": "Ikonens egen färg",
@@ -98,7 +95,12 @@
     "color_orange": "Orange",
     "color_deep-orange": "Djup orange",
     "color_brown": "Brun",
-    "color_grey": "Grå"
+    "color_grey": "Grå",
+    "alert_active_icon": "Ikon när på",
+    "alert_active_color": "Färg när på",
+    "alert_active_pulse": "Puls",
+    "alert_hold_action": "Hållåtgärd",
+    "alert_double_tap_action": "Dubbeltryckåtgärd"
   },
   "error": {
     "invalid_config": "Ogiltig konfiguration",

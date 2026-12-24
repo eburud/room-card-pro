@@ -48,6 +48,8 @@ const ALERT_KEYS: readonly (keyof EntityConfig)[] = [
   'show',
   'invert',
   'tap_action',
+  'hold_action',
+  'double_tap_action',
 ];
 
 /** Form key of a sensor's settings section. */
@@ -124,59 +126,51 @@ function selectOptions(
 }
 
 /**
- * "When on": an alert's icon, color and pulse while it is on. The color can
- * also be typed as any CSS color.
+ * An alert's look while on, as three fields of its section: the color (also
+ * typed as any CSS color), the pulse and the icon.
  */
-function activeSchema(hass: HomeAssistant | undefined): Schema {
-  return {
-    type: 'expandable',
-    name: 'active',
-    title: localize(hass, 'editor.alert_active'),
-    icon: 'mdi:alert',
-    schema: [
-      { name: 'icon', selector: { icon: {} } },
-      {
-        name: 'color',
-        selector: {
-          select: {
-            mode: 'dropdown',
-            custom_value: true,
-            options: selectOptions(hass, 'color_', ['auto', 'card', 'state', ...ACTIVE_COLORS]),
-          },
+function activeFields(hass: HomeAssistant | undefined): Schema[] {
+  return [
+    {
+      name: 'active_color',
+      selector: {
+        select: {
+          mode: 'dropdown',
+          custom_value: true,
+          options: selectOptions(hass, 'color_', ['auto', 'card', 'state', ...ACTIVE_COLORS]),
         },
       },
-      {
-        name: 'pulse',
-        selector: {
-          select: {
-            mode: 'dropdown',
-            options: selectOptions(hass, 'pulse_', ['auto', 'on', 'off']),
-          },
+    },
+    {
+      name: 'active_pulse',
+      selector: {
+        select: {
+          mode: 'dropdown',
+          options: selectOptions(hass, 'pulse_', ['auto', 'on', 'off']),
         },
       },
-    ],
-  };
+    },
+    { name: 'active_icon', selector: { icon: {} } },
+  ];
 }
 
-/** An alert's `active` settings as the form shows them: automatic where unset. */
+/** An alert's `active` settings as its section's fields: automatic where unset. */
 function activeToForm(conf: EntityConfig): Record<string, unknown> {
   const { icon, color, pulse } = activeSettings(conf);
   return {
-    icon,
-    color: color ?? 'auto',
-    pulse: pulse === undefined ? 'auto' : pulse ? 'on' : 'off',
+    active_icon: icon,
+    active_color: color ?? 'auto',
+    active_pulse: pulse === undefined ? 'auto' : pulse ? 'on' : 'off',
   };
 }
 
-/** The form's "When on" values as `active` settings, or undefined when all are automatic. */
-function activeFromForm(value: unknown): AlertActive | undefined {
-  const form = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+/** A section's "when on" fields as `active` settings, or undefined when all are automatic. */
+function activeFromForm(form: Record<string, unknown>): AlertActive | undefined {
   const active: AlertActive = {};
-  if (typeof form.icon === 'string' && form.icon) active.icon = form.icon;
-  if (typeof form.color === 'string' && form.color && form.color !== 'auto') {
-    active.color = form.color;
-  }
-  if (form.pulse === 'on' || form.pulse === 'off') active.pulse = form.pulse === 'on';
+  const { active_icon: icon, active_color: color, active_pulse: pulse } = form;
+  if (typeof icon === 'string' && icon) active.icon = icon;
+  if (typeof color === 'string' && color && color !== 'auto') active.color = color;
+  if (pulse === 'on' || pulse === 'off') active.pulse = pulse === 'on';
   return Object.keys(active).length > 0 ? active : undefined;
 }
 
@@ -191,7 +185,7 @@ function alertSchema(hass: HomeAssistant | undefined, conf: EntityConfig, index:
     icon: 'mdi:alert-circle-outline',
     schema: [
       groupSchema(id, ALERT_DOMAINS),
-      activeSchema(hass),
+      ...activeFields(hass),
       showSchema(hass),
       { name: 'invert', selector: { boolean: {} } },
       {
@@ -203,6 +197,8 @@ function alertSchema(hass: HomeAssistant | undefined, conf: EntityConfig, index:
         ],
       },
       { name: 'tap_action', selector: { ui_action: { default_action: 'more-info' } } },
+      { name: 'hold_action', selector: { ui_action: {} } },
+      { name: 'double_tap_action', selector: { ui_action: {} } },
     ],
   };
 }
@@ -396,7 +392,10 @@ export function toFormData(config: RoomCardConfig): Record<string, unknown> {
           settings.invert ??= false;
           settings.group = memberIds(conf).slice(1);
         }
-        if (list === 'alerts') settings.active = activeToForm(conf);
+        if (list === 'alerts') {
+          delete settings.active;
+          Object.assign(settings, activeToForm(conf));
+        }
         return [`${prefix}${conf.entity}`, settings];
       }),
     ),
@@ -454,7 +453,7 @@ function applySection(
     ),
   );
   for (const key of keys) {
-    const val = key === 'active' ? activeFromForm(form.active) : form[key];
+    const val = key === 'active' ? activeFromForm(form) : form[key];
     const fallback = key === 'show_icon' ? iconDefault : SECTION_DEFAULTS[key];
     if (val !== undefined && val !== '' && fallback !== val) conf[key] = val;
   }
@@ -551,7 +550,6 @@ export class RoomCardProEditor extends LitElement {
     options?: { path?: string[] },
   ): string => {
     const path = options?.path ?? [];
-    if (path.includes('active')) return localize(this.hass, `editor.active_${schema.name}`);
     const scope = path.some((p) => p.startsWith(BUTTON_PREFIX))
       ? 'button_'
       : path.some((p) => p.startsWith(ALERT_PREFIX))

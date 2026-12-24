@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Alerts take `hold_action` and `double_tap_action`, like device buttons, and
+  the visual editor has both in each alert's section.
+
+### Fixed
+
+- The visual editor shows an alert's **Color when on**, **Pulse** and **Icon
+  when on** directly in the alert's section. They were in a nested section
+  that Home Assistant did not show.
+
 ## [1.0.18] - 2026-12-23
 
 ### Changed

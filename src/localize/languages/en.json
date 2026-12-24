@@ -37,7 +37,8 @@
       "show_icon": "On by default when the card shows sensor icons or you pick an icon.",
       "temperature_sensor": "Pick more than one to show their average, lowest or highest value.",
       "humidity_sensor": "Pick more than one to show their average, lowest or highest value.",
-      "co2_sensor": "Pick more than one to show their average, lowest or highest value."
+      "co2_sensor": "Pick more than one to show their average, lowest or highest value.",
+      "active_color": "Pick a color, or type any CSS color."
     },
     "button_title": "Button {n}: {name}",
     "button_name": "Name",
@@ -74,10 +75,6 @@
     "aggregate_avg": "Average",
     "aggregate_min": "Lowest",
     "aggregate_max": "Highest",
-    "alert_active": "When on",
-    "active_icon": "Icon when on",
-    "active_color": "Color when on",
-    "active_pulse": "Pulse",
     "color_auto": "Automatic: red for leak, smoke, gas and jammed locks, else the card color",
     "color_card": "The card's accent color",
     "color_state": "The icon's own color",
@@ -98,7 +95,12 @@
     "color_orange": "Orange",
     "color_deep-orange": "Deep orange",
     "color_brown": "Brown",
-    "color_grey": "Grey"
+    "color_grey": "Grey",
+    "alert_active_icon": "Icon when on",
+    "alert_active_color": "Color when on",
+    "alert_active_pulse": "Pulse",
+    "alert_hold_action": "Hold action",
+    "alert_double_tap_action": "Double-tap action"
   },
   "error": {
     "invalid_config": "Invalid configuration",

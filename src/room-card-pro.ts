@@ -291,7 +291,12 @@ export class RoomCardPro extends LitElement {
       })}
       title=${label}
       aria-label=${label}
-      @pointerdown=${stop}
+      @pointerdown=${(ev: Event) => {
+        ev.stopPropagation();
+        g.pointerDown();
+      }}
+      @pointerleave=${g.pointerCancel}
+      @pointercancel=${g.pointerCancel}
       @click=${g.click}
     >
       ${
@@ -353,11 +358,6 @@ export class RoomCardPro extends LitElement {
 /** "1 of 3": how many of a group's members are highlighted. */
 function countText(hass: HomeAssistant, conf: EntityConfig, kind: 'alert' | 'button'): string {
   return localize(hass, 'card.group_count', groupCount(hass, conf, kind));
-}
-
-/** Keeps a press on a button from starting the card's own hold timer. */
-function stop(ev: Event): void {
-  ev.stopPropagation();
 }
 
 window.customCards = window.customCards ?? [];
