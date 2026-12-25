@@ -21,7 +21,23 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     steps:
+      # HACS reads the README from raw.githubusercontent.com and treats a
+      # failed download as an empty file, which fails the images check. Retry
+      # once after a short pause so a one-off network error doesn't fail the
+      # run; a real problem still fails both tries.
       - name: Run HACS validation
+        id: first
+        continue-on-error: true
+        uses: hacs/action@main
+        with:
+          category: plugin
+
+      - name: Wait before retrying
+        if: steps.first.outcome == 'failure'
+        run: sleep 60
+
+      - name: Retry HACS validation
+        if: steps.first.outcome == 'failure'
         uses: hacs/action@main
         with:
           category: plugin
