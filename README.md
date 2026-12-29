@@ -463,7 +463,7 @@ variables in a theme or with card-mod:
 | `--rcp-min-height`        | `184px`         | Card height in masonry dashboards                                           |
 | `--rcp-bubble-opacity`    | `30%`           | Circle strength (`38%` while a device is on)                                |
 | `--rcp-name-size`         | `13px`          | Room name size                                                              |
-| `--rcp-secondary-size`    | `10.5px`        | Sensor line size                                                            |
+| `--rcp-secondary-size`    | `12px`          | Sensor line size                                                            |
 
 A device that is on uses Home Assistant's state color for its domain, such as
 `--state-light-active-color`, and falls back to the room color.

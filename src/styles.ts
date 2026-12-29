@@ -67,7 +67,7 @@ export const cardStyles = css`
   }
 
   .secondary {
-    font-size: var(--rcp-secondary-size, 10.5px);
+    font-size: var(--rcp-secondary-size, 12px);
     font-weight: var(--ha-font-weight-medium, 500);
     line-height: 1.4;
     color: var(--secondary-text-color);

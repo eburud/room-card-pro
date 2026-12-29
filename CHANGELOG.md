@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Sensors are larger: 12px instead of 10.5px. Set `--rcp-secondary-size` to
+  change it.
+
 ## [1.0.20] - 2026-12-24
 
 ### Added
